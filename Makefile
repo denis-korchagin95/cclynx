@@ -59,8 +59,14 @@ testf:
 test: clean build build-testers
 	jcunit --colors tests/
 
+UNAME_S := $(shell uname -s)
+
+ifeq ($(UNAME_S),Linux)
 test-examples: build
 	./scripts/check-examples.sh
+else
+test-examples: test-examples-docker
+endif
 
 DOCKER=docker
 DOCKER_BASE_IMAGE=ubuntu:24.04

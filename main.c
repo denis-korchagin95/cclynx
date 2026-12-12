@@ -15,6 +15,7 @@
 #include "warning.h"
 #include "ir.h"
 #include "target-arm64.h"
+#include "type.h"
 
 
 enum output_stage {
@@ -28,6 +29,7 @@ enum output_stage {
 const char * source_filename = NULL;
 enum output_stage output_stage = STAGE_ASM;
 struct warning_flags warning_flags;
+bool is_char_default_signed = true;
 
 static void parse_options(int argc, const char * argv[]);
 static void show_usage(const char * program_name, FILE * output);
@@ -37,9 +39,14 @@ int main(const int argc, const char * argv[])
 {
     warning_init_default(&warning_flags);
     parse_options(argc, argv);
+    type_init_char(is_char_default_signed);
 
     for (int i = 1; i < argc; ++i) {
-        if (strncmp(argv[i], "--", sizeof("--") - 1) == 0 || strncmp(argv[i], "-W", sizeof("-W") - 1) == 0) {
+        if (
+            strncmp(argv[i], "--", sizeof("--") - 1) == 0
+            || strncmp(argv[i], "-W", sizeof("-W") - 1) == 0
+            || strncmp(argv[i], "-f", sizeof("-f") - 1) == 0
+        ) {
             continue;
         }
 
@@ -184,7 +191,17 @@ void parse_options(const int argc, const char * argv[])
             continue;
         }
 
-        if (strncmp(arg, "--", sizeof("--") - 1) == 0) {
+        if (strcmp(arg, "-fsigned-char") == 0) {
+            is_char_default_signed = true;
+            continue;
+        }
+
+        if (strcmp(arg, "-funsigned-char") == 0) {
+            is_char_default_signed = false;
+            continue;
+        }
+
+        if (strncmp(arg, "--", sizeof("--") - 1) == 0 || strncmp(arg, "-f", sizeof("-f") - 1) == 0) {
             cclynx_fatal_error("FATAL ERROR: unknown option \"%s\"\n", arg);
         }
 
@@ -207,4 +224,6 @@ void show_usage(const char * program_name, FILE * output)
     fprintf(output, "\t-Wall\n\t    Enable all warnings.\n\n");
     fprintf(output, "\t-Wno-<name>\n\t    Disable a specific warning or category.\n\n");
     fprintf(output, "\t-Wtolerant\n\t    Suppress noisy warnings (signedness).\n\n");
+    fprintf(output, "\t-fsigned-char\n\t    Treat plain 'char' as signed (default).\n\n");
+    fprintf(output, "\t-funsigned-char\n\t    Treat plain 'char' as unsigned.\n\n");
 }

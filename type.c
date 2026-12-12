@@ -9,6 +9,16 @@ struct type type_sint32 = {TYPE_KIND_INTEGER, 4, 4, TYPE_MODIFIER_SIGNED};
 struct type type_uint32 = {TYPE_KIND_INTEGER, 4, 4, TYPE_MODIFIER_UNSIGNED};
 struct type type_sint8 = {TYPE_KIND_CHAR, 1, 1, TYPE_MODIFIER_SIGNED};
 struct type type_uint8 = {TYPE_KIND_CHAR, 1, 1, TYPE_MODIFIER_UNSIGNED};
+/*
+ * plain 'char': a type distinct from 'signed char' and 'unsigned char' with implementation-defined signedness,
+ * signed by default, the signedness is set once at startup by type_init_char()
+ */
+struct type type_char = {TYPE_KIND_CHAR, 1, 1, TYPE_MODIFIER_SIGNED};
+
+void type_init_char(bool is_signed)
+{
+    type_char.modifiers = is_signed ? TYPE_MODIFIER_SIGNED : TYPE_MODIFIER_UNSIGNED;
+}
 
 const char * type_stringify(const struct type * type)
 {
@@ -23,10 +33,13 @@ const char * type_stringify(const struct type * type)
             }
             return "int";
         case TYPE_KIND_CHAR:
+            if (type_is_plain_char(type)) {
+                return "char";
+            }
             if (type->modifiers & TYPE_MODIFIER_UNSIGNED) {
                 return "unsigned char";
             }
-            return "char";
+            return "signed char";
         default:
             return "<unknown type>";
     }

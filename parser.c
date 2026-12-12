@@ -161,7 +161,7 @@ struct ast_node * parser_convert_implicitly(struct parser_context * ctx, struct 
     assert(target_type != NULL);
     assert(token != NULL);
 
-    if (node->type == target_type || !type_is_integer(node->type) || !type_is_integer(target_type)) {
+    if (type_is_same(node->type, target_type) || !type_is_integer(node->type) || !type_is_integer(target_type)) {
         return node;
     }
 
@@ -748,7 +748,7 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
 
     if (compound_statement != NULL && ast_is_empty_compound_statement(compound_statement)) {
         parser_report_warning(ctx, WARNING_EMPTY_FUNCTION_BODY, name_token, "function '%s' has empty body", identifier->name);
-    } else if (type != &type_void && compound_statement != NULL && !ast_statement_always_returns(compound_statement)) {
+    } else if (!type_is_same(type, &type_void) && compound_statement != NULL && !ast_statement_always_returns(compound_statement)) {
         parser_report_warning(ctx, WARNING_MISSING_RETURN, name_token, "function '%s' missing return statement", identifier->name);
     }
 
@@ -1000,7 +1000,7 @@ struct ast_node * parse_postfix_expression(struct parser_context * ctx)
                     }
                     struct type * arg_type = arguments[i]->type;
                     struct type * param_type = function_symbol->parameters[i]->type;
-                    if (arg_type == param_type) {
+                    if (type_is_same(arg_type, param_type)) {
                         continue;
                     }
                     if (type_is_integer(arg_type) && type_is_integer(param_type)) {
@@ -1411,7 +1411,10 @@ struct type * resolve_type(struct declaration_specifiers * specifiers)
         if (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED) {
             return &type_uint8;
         }
-        return &type_sint8;
+        if (specifiers->modifiers & TYPE_MODIFIER_SIGNED) {
+            return &type_sint8;
+        }
+        return &type_char;
     }
 
     cclynx_fatal_error("FATAL ERROR: unhandled type\n");

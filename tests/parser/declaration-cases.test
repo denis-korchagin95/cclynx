@@ -349,7 +349,7 @@ void int foo() {
 
 @endtest
 
-@test("It should parse an implicitly signed char variable")
+@test("It should parse a plain char variable")
 @given("stdin")
 int main() {
     char x;
@@ -393,7 +393,7 @@ TranslationUnit: '{{any}}'
         ├── VariableDeclaration: 'x'
         │   └── Type
         │       ├── category: 'basic'
-        │       └── descriptor: 'char'
+        │       └── descriptor: 'signed char'
         └── JumpStatement
             ├── Operation: 'return'
             └── IntegerConstant: '0'
@@ -420,7 +420,7 @@ TranslationUnit: '{{any}}'
         ├── VariableDeclaration: 'x'
         │   └── Type
         │       ├── category: 'basic'
-        │       └── descriptor: 'char'
+        │       └── descriptor: 'signed char'
         └── JumpStatement
             ├── Operation: 'return'
             └── IntegerConstant: '0'

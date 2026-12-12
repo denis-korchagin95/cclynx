@@ -410,3 +410,33 @@ OP_RETURN t5
 OP_FUNC_END
 
 @endtest
+
+@test("It should fold a cast to plain 'char' as signed by default")
+@given("stdin")
+int main() {
+    return (char) 200;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST -56, t0
+OP_CAST t0, t1
+OP_RETURN t1
+OP_FUNC_END
+
+@endtest
+
+@test("It should fold a cast to plain 'char' as unsigned with -funsigned-char")
+@given("stdin")
+int main() {
+    return (char) 200;
+}
+@whenRun("./bin/cclynx", args="--emit-ir -funsigned-char /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 200, t0
+OP_CAST t0, t1
+OP_RETURN t1
+OP_FUNC_END
+
+@endtest

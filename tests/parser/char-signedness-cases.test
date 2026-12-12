@@ -1,0 +1,149 @@
+@test("It should warn about sign-conversion from plain 'char' to 'unsigned char' by default")
+@given("stdin")
+int main() {
+    char c;
+    unsigned char u;
+    c = 1;
+    u = c;
+    return u;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:5:7: WARNING: implicit conversion changes signedness from 'char' to 'unsigned char', use an explicit cast
+
+@endtest
+
+@test("It should not warn about sign-conversion from plain 'char' to 'unsigned char' with -funsigned-char")
+@given("stdin")
+int main() {
+    char c;
+    unsigned char u;
+    c = 1;
+    u = c;
+    return u;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall -funsigned-char /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should warn about sign-conversion from 'signed char' to plain 'char' with -funsigned-char")
+@given("stdin")
+int main() {
+    signed char s;
+    char c;
+    s = 1;
+    c = s;
+    return c;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall -funsigned-char /dev/stdin")
+@expectOutput("stderr")
+{{any}}:5:7: WARNING: implicit conversion changes signedness from 'signed char' to 'char', use an explicit cast
+
+@endtest
+
+@test("It should not warn about sign-conversion from plain 'char' to 'signed char' by default")
+@given("stdin")
+int main() {
+    char c;
+    signed char s;
+    c = 1;
+    s = c;
+    return s;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should insert a cast between plain 'char' and 'signed char' as distinct types")
+@given("stdin")
+int main() {
+    char c;
+    signed char s;
+    c = 1;
+    s = c;
+    return s;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'c'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'char'
+        ├── VariableDeclaration: 's'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'signed char'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'c'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'char'
+        │       └── CastExpression
+        │           ├── Type
+        │           │   ├── category: 'basic'
+        │           │   └── descriptor: 'char'
+        │           └── IntegerConstant: '1'
+        │               └── Type
+        │                   ├── category: 'basic'
+        │                   └── descriptor: 'int'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 's'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'signed char'
+        │       └── CastExpression
+        │           ├── Type
+        │           │   ├── category: 'basic'
+        │           │   └── descriptor: 'signed char'
+        │           └── VariableExpression: 'c'
+        │               └── Type
+        │                   ├── category: 'basic'
+        │                   └── descriptor: 'char'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── CastExpression
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── VariableExpression: 's'
+                    └── Type
+                        ├── category: 'basic'
+                        └── descriptor: 'signed char'
+
+@endtest
+
+@test("It should use the last of -funsigned-char and -fsigned-char")
+@given("stdin")
+int main() {
+    char c;
+    unsigned char u;
+    c = 1;
+    u = c;
+    return u;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall -funsigned-char -fsigned-char /dev/stdin")
+@expectOutput("stderr")
+{{any}}:5:7: WARNING: implicit conversion changes signedness from 'char' to 'unsigned char', use an explicit cast
+
+@endtest
+
+@test("It should raise an error on an unknown -f option")
+@given("stdin")
+int main() {
+    return 0;
+}
+@whenRun("./bin/cclynx", args="-ffoo /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: unknown option "-ffoo"
+
+@endtest
