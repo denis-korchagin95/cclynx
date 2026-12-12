@@ -1,0 +1,239 @@
+@test("It should promote a 'char' operand to 'int' in a binary expression")
+@given("stdin")
+int main() {
+    char c;
+    c = 1;
+    return c + 1;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'c'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'char'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'c'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'char'
+        │       └── CastExpression
+        │           ├── Type
+        │           │   ├── category: 'basic'
+        │           │   └── descriptor: 'char'
+        │           └── IntegerConstant: '1'
+        │               └── Type
+        │                   ├── category: 'basic'
+        │                   └── descriptor: 'int'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '+'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                ├── Lhs
+                │   └── CastExpression
+                │       ├── Type
+                │       │   ├── category: 'basic'
+                │       │   └── descriptor: 'int'
+                │       └── VariableExpression: 'c'
+                │           └── Type
+                │               ├── category: 'basic'
+                │               └── descriptor: 'char'
+                └── Rhs
+                    └── IntegerConstant: '1'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'int'
+
+@endtest
+
+@test("It should promote an 'unsigned char' operand to 'int' in a unary minus")
+@given("stdin")
+int main() {
+    unsigned char c;
+    c = 1;
+    return -c;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'c'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'unsigned char'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'c'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'unsigned char'
+        │       └── CastExpression
+        │           ├── Type
+        │           │   ├── category: 'basic'
+        │           │   └── descriptor: 'unsigned char'
+        │           └── IntegerConstant: '1'
+        │               └── Type
+        │                   ├── category: 'basic'
+        │                   └── descriptor: 'int'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── UnaryExpression
+                ├── Operation: '-'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── Operand
+                    └── CastExpression
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'int'
+                        └── VariableExpression: 'c'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'unsigned char'
+
+@endtest
+
+@test("It should implicitly convert an 'int' argument to a 'char' parameter")
+@given("stdin")
+int f(char c) {
+    return c;
+}
+int main() {
+    return f(300);
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+├── FunctionDefinition: 'f' <1-parameter>
+│   ├── ReturnType
+│   │   ├── category: 'basic'
+│   │   └── descriptor: 'int'
+│   ├── ParameterList
+│   │   └── Parameter: 'c'
+│   │       └── Type
+│   │           ├── category: 'basic'
+│   │           └── descriptor: 'char'
+│   └── CompoundStatement
+│       └── JumpStatement
+│           ├── Operation: 'return'
+│           └── CastExpression
+│               ├── Type
+│               │   ├── category: 'basic'
+│               │   └── descriptor: 'int'
+│               └── VariableExpression: 'c'
+│                   └── Type
+│                       ├── category: 'basic'
+│                       └── descriptor: 'char'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── FunctionCallExpression: 'f' <1-argument>
+                ├── ReturnType
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── CastExpression
+                    ├── Type
+                    │   ├── category: 'basic'
+                    │   └── descriptor: 'char'
+                    └── IntegerConstant: '300'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'int'
+
+@endtest
+
+@test("It should implicitly convert a returned 'int' to the 'char' return type")
+@given("stdin")
+char g(int x) {
+    return x;
+}
+int main() {
+    return g(1);
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+├── FunctionDefinition: 'g' <1-parameter>
+│   ├── ReturnType
+│   │   ├── category: 'basic'
+│   │   └── descriptor: 'char'
+│   ├── ParameterList
+│   │   └── Parameter: 'x'
+│   │       └── Type
+│   │           ├── category: 'basic'
+│   │           └── descriptor: 'int'
+│   └── CompoundStatement
+│       └── JumpStatement
+│           ├── Operation: 'return'
+│           └── CastExpression
+│               ├── Type
+│               │   ├── category: 'basic'
+│               │   └── descriptor: 'char'
+│               └── VariableExpression: 'x'
+│                   └── Type
+│                       ├── category: 'basic'
+│                       └── descriptor: 'int'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── CastExpression
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── FunctionCallExpression: 'g' <1-argument>
+                    ├── ReturnType
+                    │   ├── category: 'basic'
+                    │   └── descriptor: 'char'
+                    └── IntegerConstant: '1'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'int'
+
+@endtest
+
+@test("It should warn about sign-conversion when assigning 'char' to 'unsigned char'")
+@given("stdin")
+int main() {
+    char c;
+    unsigned char u;
+    c = 1;
+    u = c;
+    return u;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:5:7: WARNING: implicit conversion changes signedness from 'char' to 'unsigned char', use an explicit cast
+
+@endtest
+
+@test("It should not warn about sign-conversion when returning a logical negation as 'unsigned int'")
+@given("stdin")
+unsigned int foo(unsigned int x, int y) {
+    return !(x < y);
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall -Wno-sign-compare /dev/stdin")
+@expectOutput("stderr")
+
+@endtest

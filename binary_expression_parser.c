@@ -42,14 +42,21 @@ static struct type * cast_binary_operands(struct parser_context * ctx, enum warn
     assert(lhs_ptr != NULL);
     assert(rhs_ptr != NULL);
 
+    *lhs_ptr = parser_promote_integer(ctx, *lhs_ptr);
+    *rhs_ptr = parser_promote_integer(ctx, *rhs_ptr);
+
     struct type * lhs_type = (*lhs_ptr)->type;
     struct type * rhs_type = (*rhs_ptr)->type;
 
     if (lhs_type->kind == rhs_type->kind && type_signedness_differs(lhs_type, rhs_type)) {
-        parser_report_warning(ctx, sign_warning, op_token,
-            "implicit conversion changes signedness from '%s' to '%s', use an explicit cast",
-            type_stringify(type_is_unsigned(lhs_type) ? rhs_type : lhs_type),
-            type_stringify(type_is_unsigned(lhs_type) ? lhs_type : rhs_type));
+        const struct ast_node * signed_operand = type_is_unsigned(lhs_type) ? *rhs_ptr : *lhs_ptr;
+
+        if (!ast_is_never_negative(signed_operand)) {
+            parser_report_warning(ctx, sign_warning, op_token,
+                "implicit conversion changes signedness from '%s' to '%s', use an explicit cast",
+                type_stringify(type_is_unsigned(lhs_type) ? rhs_type : lhs_type),
+                type_stringify(type_is_unsigned(lhs_type) ? lhs_type : rhs_type));
+        }
         struct type * target_type = type_is_unsigned(lhs_type) ? lhs_type : rhs_type;
 
         if (!type_is_unsigned(lhs_type)) {
@@ -104,7 +111,11 @@ struct ast_node * parse_binary_expression(struct parser_context * ctx, enum bina
             return NULL;
         }
 
-        struct ast_node * binary_expression = ast_create_node(ctx->pool, entry->node_kind, cast_binary_operands(ctx, entry->sign_warning, current_token, &lhs, &rhs));
+        struct type * operands_type = cast_binary_operands(ctx, entry->sign_warning, current_token, &lhs, &rhs);
+        int is_comparison = entry->precedence == BINARY_EXPRESSION_PRECEDENCE_EQUALITY
+            || entry->precedence == BINARY_EXPRESSION_PRECEDENCE_RELATIONAL;
+
+        struct ast_node * binary_expression = ast_create_node(ctx->pool, entry->node_kind, is_comparison ? &type_sint32 : operands_type);
         binary_expression->content.binary_expression.operation = entry->operation;
         binary_expression->content.binary_expression.lhs = lhs;
         binary_expression->content.binary_expression.rhs = rhs;

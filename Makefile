@@ -5,6 +5,7 @@ BIN_TESTERS=bin/testers/
 OBJ=obj/
 PROGRAM=cclynx
 CFLAGS=-std=c11 -g2 -Wall -Wextra -pedantic -O2
+DEPFLAGS=-MMD -MP
 HEADERS=headers/
 TESTERS=testers/
 
@@ -59,17 +60,44 @@ testf:
 test: clean build build-testers
 	jcunit --colors tests/
 
+UNAME_S := $(shell uname -s)
+
+ifeq ($(UNAME_S),Linux)
 test-examples: build
 	./scripts/check-examples.sh
+else
+test-examples: test-examples-docker
+endif
+
+DOCKER=docker
+DOCKER_BASE_IMAGE=ubuntu:24.04
+DOCKER_IMAGE=cclynx-examples
+DOCKER_PLATFORM=linux/amd64
+DOCKER_PACKAGES=make gcc gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu qemu-user
+
+docker-image:
+	printf 'FROM $(DOCKER_BASE_IMAGE)\nRUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $(DOCKER_PACKAGES) > /dev/null && rm -rf /var/lib/apt/lists/*\n' \
+		| $(DOCKER) build --quiet --platform $(DOCKER_PLATFORM) -t $(DOCKER_IMAGE) -
+
+test-examples-docker: docker-image
+	$(DOCKER) run --rm --platform $(DOCKER_PLATFORM) -v "$(CURDIR)":/src:ro $(DOCKER_IMAGE) bash -c '\
+		set -e; \
+		cp -r /src /work; \
+		cd /work; \
+		make clean > /dev/null; \
+		make build; \
+		./scripts/check-examples.sh'
 
 test-all: test test-examples
 
 clean:
 	rm -rfv $(BIN)$(PROGRAM)
 	rm -rfv $(BIN_TESTERS)
-	rm -rfv $(OBJ)$(TESTERS)*.o
-	rm -rfv $(OBJ)*.o
+	rm -rfv $(OBJ)$(TESTERS)*.o $(OBJ)$(TESTERS)*.d
+	rm -rfv $(OBJ)*.o $(OBJ)*.d
 
 $(OBJ)%.o: %.c
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -I$(HEADERS) -c $< -o $@
+	$(CC) $(CFLAGS) $(DEPFLAGS) -I$(HEADERS) -c $< -o $@
+
+-include $(wildcard $(OBJ)*.d $(OBJ)$(TESTERS)*.d)

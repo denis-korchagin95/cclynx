@@ -344,3 +344,99 @@ OP_RETURN t2
 OP_FUNC_END
 
 @endtest
+
+@test("It should fold a cast of a constant into the constant")
+@given("stdin")
+int main() {
+    return (char) 300;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 44, t0
+OP_CAST t0, t1
+OP_RETURN t1
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate OP_CAST for conversions between 'unsigned char' and 'int'")
+@given("stdin")
+int main() {
+    unsigned char u;
+    u = 255;
+    u = u + 1;
+    return u;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 255, t0
+OP_STORE u, t0
+OP_LOAD u, t1
+OP_CAST t1, t2
+OP_CONST 1, t3
+OP_ADD t2, t3, t4
+OP_CAST t4, t5
+OP_STORE u, t5
+OP_LOAD u, t6
+OP_CAST t6, t7
+OP_RETURN t7
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate OP_CAST for the mixed signedness comparison")
+@given("stdin")
+int main() {
+    int a;
+    unsigned int b;
+    a = 1;
+    b = 2u;
+    return a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ir --no-warnings /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_STORE a, t0
+OP_CONST 2, t1
+OP_STORE b, t1
+OP_LOAD a, t2
+OP_CAST t2, t3
+OP_LOAD b, t4
+OP_LT t3, t4, t5
+OP_RETURN t5
+OP_FUNC_END
+
+@endtest
+
+@test("It should fold a cast to plain 'char' as signed by default")
+@given("stdin")
+int main() {
+    return (char) 200;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST -56, t0
+OP_CAST t0, t1
+OP_RETURN t1
+OP_FUNC_END
+
+@endtest
+
+@test("It should fold a cast to plain 'char' as unsigned with -funsigned-char")
+@given("stdin")
+int main() {
+    return (char) 200;
+}
+@whenRun("./bin/cclynx", args="--emit-ir -funsigned-char /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 200, t0
+OP_CAST t0, t1
+OP_RETURN t1
+OP_FUNC_END
+
+@endtest

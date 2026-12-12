@@ -45,8 +45,8 @@ for src in ./examples/*.c; do
     # step 1: compile with cclynx (strip comment lines first)
     stripped_file="$TMPDIR/${filename}"
     tail -n +$((skip_lines + 1)) "$src" > "$stripped_file"
-    if ! $CCLYNX "$stripped_file" > "$asm_file" 2>&1; then
-        echo "ERROR: $filename — cclynx compilation failed"
+    if ! $CCLYNX "$stripped_file" > "$asm_file" 2> "$TMPDIR/cclynx_stderr.txt"; then
+        echo "ERROR: $filename — cclynx compilation failed: $(cat "$TMPDIR/cclynx_stderr.txt")"
         errors=$((errors + 1))
         continue
     fi

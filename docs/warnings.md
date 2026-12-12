@@ -98,6 +98,14 @@
 
 **Category:** redundant
 
+### constant-conversion
+
+**Message:** "implicit conversion from '<type>' to '<type>' changes value from <value> to <value>"
+
+**Trigger:** An integer constant (optionally negated) is implicitly converted to a narrower type in an assignment, a `return` or a call argument, and its value changes (e.g. `char c; c = 300;` becomes `44`). No warning is given when the value fits the target width with the signedness of the source type, so only its sign interpretation changes (e.g. `-1` to `unsigned char`, `255u` to `signed char`), and for explicit casts.
+
+**Category:** (none)
+
 
 ## Warning Modes
 

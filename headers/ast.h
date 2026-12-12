@@ -147,6 +147,8 @@ struct memory_blob_pool;
 
 struct ast_node * ast_create_node(struct memory_blob_pool * pool, enum ast_node_kind kind, struct type * type);
 bool ast_statement_always_returns(const struct ast_node * node);
+bool ast_is_never_negative(const struct ast_node * node);
+bool ast_evaluate_integer_constant(const struct ast_node * node, long long int * value);
 
 static inline bool ast_is_empty_compound_statement(const struct ast_node * node)
 {

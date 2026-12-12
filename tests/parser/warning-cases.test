@@ -644,3 +644,188 @@ int foo(int x) {
 @expectOutput("stderr")
 
 @endtest
+
+@test("It should not warn about sign-compare for a promoted 'unsigned char' compared with 'unsigned int'")
+@given("stdin")
+int foo(unsigned char a, unsigned int b) {
+    return a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about sign-conversion for a promoted 'unsigned char' added to 'unsigned int'")
+@given("stdin")
+unsigned int foo(unsigned char a, unsigned int b) {
+    return a + b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should warn about sign-compare for a promoted plain 'char' compared with 'unsigned int' by default")
+@given("stdin")
+int foo(char a, unsigned int b) {
+    return a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:14: WARNING: implicit conversion changes signedness from 'int' to 'unsigned int', use an explicit cast
+
+@endtest
+
+@test("It should not warn about sign-compare for a promoted plain 'char' compared with 'unsigned int' with -funsigned-char")
+@given("stdin")
+int foo(char a, unsigned int b) {
+    return a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall -funsigned-char /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about sign-compare for a comparison result compared with 'unsigned int'")
+@given("stdin")
+int foo(int a, int b, unsigned int c) {
+    return (a < b) == c;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about sign-compare for an 'unsigned char' explicitly cast to 'int'")
+@given("stdin")
+int foo(unsigned char a, unsigned int b) {
+    return (int) a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should warn about constant-conversion when a constant does not fit 'char'")
+@given("stdin")
+int main() {
+    char c;
+    c = 300;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:3:7: WARNING: implicit conversion from 'int' to 'char' changes value from 300 to 44
+
+@endtest
+
+@test("It should warn about constant-conversion when a constant overflows a signed 'char'")
+@given("stdin")
+int main() {
+    char c;
+    c = 200;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:3:7: WARNING: implicit conversion from 'int' to 'char' changes value from 200 to -56
+
+@endtest
+
+@test("It should not warn about constant-conversion for the same constant with -funsigned-char")
+@given("stdin")
+int main() {
+    char c;
+    c = 200;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -funsigned-char /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about constant-conversion when -1 is converted to 'unsigned char'")
+@given("stdin")
+int main() {
+    unsigned char c;
+    c = -1;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should warn about constant-conversion when a negative constant does not fit 'unsigned char'")
+@given("stdin")
+int main() {
+    unsigned char c;
+    c = -129;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:3:7: WARNING: implicit conversion from 'int' to 'unsigned char' changes value from -129 to 127
+
+@endtest
+
+@test("It should not warn about constant-conversion when an unsigned constant fits 'signed char' bits")
+@given("stdin")
+int main() {
+    signed char c;
+    c = 255u;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about constant-conversion for an explicit cast")
+@given("stdin")
+int main() {
+    char c;
+    c = (char) 300;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should warn about constant-conversion for a returned constant")
+@given("stdin")
+char g() {
+    return 1000;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:16: WARNING: implicit conversion from 'int' to 'char' changes value from 1000 to -24
+
+@endtest
+
+@test("It should warn about constant-conversion for a call argument")
+@given("stdin")
+int f(unsigned char u) {
+    return u;
+}
+int main() {
+    return f(256);
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:5:12: WARNING: implicit conversion from 'int' to 'unsigned char' changes value from 256 to 0
+
+@endtest
+
+@test("It should suppress constant-conversion with -Wno-constant-conversion")
+@given("stdin")
+int main() {
+    char c;
+    c = 300;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wno-constant-conversion /dev/stdin")
+@expectOutput("stderr")
+
+@endtest

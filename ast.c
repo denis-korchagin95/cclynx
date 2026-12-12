@@ -48,3 +48,54 @@ bool ast_statement_always_returns(const struct ast_node * node)
 
     return false;
 }
+
+bool ast_is_never_negative(const struct ast_node * node)
+{
+    assert(node != NULL);
+
+    switch (node->kind) {
+        case AST_NODE_KIND_UNARY_EXPRESSION:
+            return node->content.unary_expression.operation == UNARY_OPERATION_LOGICAL_NOT;
+        case AST_NODE_KIND_BINARY_EXPRESSION:
+            switch (node->content.binary_expression.operation) {
+                case BINARY_OPERATION_LESS_THAN:
+                case BINARY_OPERATION_GREATER_THAN:
+                case BINARY_OPERATION_LESS_THAN_OR_EQUAL:
+                case BINARY_OPERATION_GREATER_THAN_OR_EQUAL:
+                case BINARY_OPERATION_EQUALITY:
+                case BINARY_OPERATION_INEQUALITY:
+                    return true;
+                default:
+                    return false;
+            }
+        case AST_NODE_KIND_CAST_EXPRESSION:
+            {
+                const struct type * from = node->content.node->type;
+                return type_is_integer(from) && type_is_unsigned(from) && from->size < node->type->size;
+            }
+        default:
+            return false;
+    }
+}
+
+bool ast_evaluate_integer_constant(const struct ast_node * node, long long int * value)
+{
+    assert(node != NULL);
+    assert(value != NULL);
+
+    if (node->kind == AST_NODE_KIND_INTEGER_CONSTANT_EXPRESSION) {
+        *value = node->content.constant.value;
+        return true;
+    }
+
+    if (
+        node->kind == AST_NODE_KIND_UNARY_EXPRESSION
+        && node->content.unary_expression.operation == UNARY_OPERATION_NEGATE
+        && ast_evaluate_integer_constant(node->content.unary_expression.operand, value)
+    ) {
+        *value = -*value;
+        return true;
+    }
+
+    return false;
+}

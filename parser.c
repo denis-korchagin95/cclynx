@@ -112,6 +112,65 @@ static void parser_report_warning_at(struct parser_context * ctx, enum warning_c
     va_end(args);
 }
 
+static struct ast_node * parser_create_cast(struct parser_context * ctx, struct ast_node * node, struct type * target_type)
+{
+    struct ast_node * cast = ast_create_node(ctx->pool, AST_NODE_KIND_CAST_EXPRESSION, target_type);
+    cast->content.node = node;
+    return cast;
+}
+
+struct ast_node * parser_promote_integer(struct parser_context * ctx, struct ast_node * node)
+{
+    assert(ctx != NULL);
+    assert(node != NULL);
+
+    if (node->type->kind == TYPE_KIND_CHAR) {
+        return parser_create_cast(ctx, node, &type_sint32);
+    }
+
+    return node;
+}
+
+struct ast_node * parser_convert_implicitly(struct parser_context * ctx, struct ast_node * node, struct type * target_type, const struct token * token)
+{
+    assert(ctx != NULL);
+    assert(node != NULL);
+    assert(target_type != NULL);
+    assert(token != NULL);
+
+    if (type_is_same(node->type, target_type) || !type_is_integer(node->type) || !type_is_integer(target_type)) {
+        return node;
+    }
+
+    if (
+        node->type->kind == target_type->kind
+        && type_signedness_differs(node->type, target_type)
+        && !ast_is_never_negative(node)
+    ) {
+        parser_report_warning(ctx, WARNING_SIGN_CONVERSION, token,
+            "implicit conversion changes signedness from '%s' to '%s', use an explicit cast",
+            type_stringify(node->type), type_stringify(target_type));
+    }
+
+    long long int value;
+
+    if (target_type->size < node->type->size && ast_evaluate_integer_constant(node, &value)) {
+        long long int converted_value = type_convert_value(target_type, value);
+        unsigned int bits = (unsigned int) target_type->size * 8;
+        int fits_target_width = type_is_unsigned(node->type)
+            ? value <= (1LL << bits) - 1
+            : value >= -(1LL << (bits - 1)) && value <= (1LL << (bits - 1)) - 1;
+
+        if (converted_value != value && !fits_target_width) {
+            parser_report_warning(ctx, WARNING_CONSTANT_CONVERSION, token,
+                "implicit conversion from '%s' to '%s' changes value from %lld to %lld",
+                type_stringify(node->type), type_stringify(target_type), value, converted_value);
+        }
+    }
+
+    return parser_create_cast(ctx, node, target_type);
+}
+
 static void parser_synchronize_statement(struct parser_context * ctx)
 {
     assert(ctx != NULL);
@@ -455,18 +514,8 @@ struct ast_node * parse_return_statement(struct parser_context * ctx)
         return NULL;
     }
 
-    if (
-        expression != NULL
-        && ctx->current_function != NULL
-        && expression->type->kind == ctx->current_function->type->kind
-        && type_signedness_differs(expression->type, ctx->current_function->type)
-    ) {
-        parser_report_warning(ctx, WARNING_SIGN_CONVERSION, current_token,
-            "implicit conversion changes signedness from '%s' to '%s', use an explicit cast",
-            type_stringify(expression->type), type_stringify(ctx->current_function->type));
-        struct ast_node * cast = ast_create_node(ctx->pool, AST_NODE_KIND_CAST_EXPRESSION, ctx->current_function->type);
-        cast->content.node = expression;
-        expression = cast;
+    if (expression != NULL && ctx->current_function != NULL) {
+        expression = parser_convert_implicitly(ctx, expression, ctx->current_function->type, current_token);
     }
 
     struct ast_node * jump_statement = ast_create_node(ctx->pool, AST_NODE_KIND_JUMP_STATEMENT, &type_void);
@@ -692,7 +741,7 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
 
     if (compound_statement != NULL && ast_is_empty_compound_statement(compound_statement)) {
         parser_report_warning(ctx, WARNING_EMPTY_FUNCTION_BODY, name_token, "function '%s' has empty body", identifier->name);
-    } else if (type != &type_void && compound_statement != NULL && !ast_statement_always_returns(compound_statement)) {
+    } else if (!type_is_same(type, &type_void) && compound_statement != NULL && !ast_statement_always_returns(compound_statement)) {
         parser_report_warning(ctx, WARNING_MISSING_RETURN, name_token, "function '%s' missing return statement", identifier->name);
     }
 
@@ -817,17 +866,7 @@ struct ast_node * parse_assignment_expression(struct parser_context * ctx)
         return NULL;
     }
 
-    if (
-        lhs->type->kind == initializer->type->kind
-        && type_signedness_differs(lhs->type, initializer->type)
-    ) {
-        parser_report_warning(ctx, WARNING_SIGN_CONVERSION, current_token,
-            "implicit conversion changes signedness from '%s' to '%s', use an explicit cast",
-            type_stringify(initializer->type), type_stringify(lhs->type));
-        struct ast_node * cast = ast_create_node(ctx->pool, AST_NODE_KIND_CAST_EXPRESSION, lhs->type);
-        cast->content.node = initializer;
-        initializer = cast;
-    }
+    initializer = parser_convert_implicitly(ctx, initializer, lhs->type, current_token);
 
     struct ast_node * assignment_expression = ast_create_node(ctx->pool, AST_NODE_KIND_ASSIGNMENT_EXPRESSION, &type_void);
     assignment_expression->content.assignment.type = ASSIGNMENT_REGULAR;
@@ -954,19 +993,11 @@ struct ast_node * parse_postfix_expression(struct parser_context * ctx)
                     }
                     struct type * arg_type = arguments[i]->type;
                     struct type * param_type = function_symbol->parameters[i]->type;
-                    if (arg_type == param_type) {
+                    if (type_is_same(arg_type, param_type)) {
                         continue;
                     }
-                    if (
-                        arg_type->kind == param_type->kind
-                        && type_signedness_differs(arg_type, param_type)
-                    ) {
-                        parser_report_warning(ctx, WARNING_SIGN_CONVERSION, current_token,
-                            "implicit conversion changes signedness from '%s' to '%s', use an explicit cast",
-                            type_stringify(arg_type), type_stringify(param_type));
-                        struct ast_node * cast = ast_create_node(ctx->pool, AST_NODE_KIND_CAST_EXPRESSION, param_type);
-                        cast->content.node = arguments[i];
-                        arguments[i] = cast;
+                    if (type_is_integer(arg_type) && type_is_integer(param_type)) {
+                        arguments[i] = parser_convert_implicitly(ctx, arguments[i], param_type, current_token);
                     } else {
                         parser_report_error(ctx, current_token, "argument %u of function '%s' has type '%s' but expected '%s'",
                             i + 1, function_symbol->identifier->name,
@@ -1024,6 +1055,12 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
         (void)parser_get_token(ctx);
 
         struct ast_node * primary = parse_unary_expression(ctx);
+
+        if (primary == NULL) {
+            return NULL;
+        }
+
+        primary = parser_promote_integer(ctx, primary);
 
         struct ast_node * negate = ast_create_node(ctx->pool, AST_NODE_KIND_UNARY_EXPRESSION, primary->type);
         negate->content.unary_expression.operation = UNARY_OPERATION_NEGATE;
@@ -1263,6 +1300,20 @@ void parse_function_parameter_list(struct parser_context * ctx, struct ast_node 
     parser_putback_token(token, ctx);
 }
 
+static enum type_kind type_kind_from_keyword(enum keyword_code keyword_code)
+{
+    switch (keyword_code) {
+        case KEYWORD_VOID:
+            return TYPE_KIND_VOID;
+        case KEYWORD_INT:
+            return TYPE_KIND_INTEGER;
+        case KEYWORD_CHAR:
+            return TYPE_KIND_CHAR;
+        default:
+            return TYPE_KIND_UNDEFINED;
+    }
+}
+
 void parse_declaration_specifiers(struct parser_context * ctx, struct declaration_specifiers * specifiers)
 {
     assert(ctx != NULL);
@@ -1271,97 +1322,49 @@ void parse_declaration_specifiers(struct parser_context * ctx, struct declaratio
     struct token * current_token = parser_get_token(ctx);
 
     while (current_token->kind == TOKEN_KIND_IDENTIFIER) {
-        if (current_token->identifier->keyword_code == KEYWORD_NONE) {
-            break;
-        }
+        enum keyword_code keyword_code = current_token->identifier->keyword_code;
 
-        switch (current_token->identifier->keyword_code) {
+        switch (keyword_code) {
             case KEYWORD_VOID:
             case KEYWORD_INT:
-                if (specifiers->type_kind != TYPE_KIND_UNDEFINED) {
-                    if (
-                        specifiers->type_kind == TYPE_KIND_VOID
-                        && current_token->identifier->keyword_code == KEYWORD_VOID
-                    ) {
-                        parser_report_error(ctx, current_token, "duplicate type specifier 'void'");
-                    } else if (
-                        specifiers->type_kind == TYPE_KIND_INTEGER
-                        && current_token->identifier->keyword_code == KEYWORD_INT
-                    ) {
-                        parser_report_error(ctx, current_token, "duplicate type specifier 'int'");
-                    } else {
+            case KEYWORD_CHAR:
+                {
+                    enum type_kind type_kind = type_kind_from_keyword(keyword_code);
+
+                    if (specifiers->type_kind == type_kind) {
+                        parser_report_error(ctx, current_token, "duplicate type specifier '%s'", current_token->identifier->name);
+                    } else if (specifiers->type_kind != TYPE_KIND_UNDEFINED) {
                         parser_report_error(ctx, current_token, "mixed types");
+                    } else if (type_kind == TYPE_KIND_VOID && (specifiers->modifiers & TYPE_MODIFIER_SIGNED)) {
+                        parser_report_error(ctx, current_token, "'signed' cannot be applied to 'void'");
+                    } else if (type_kind == TYPE_KIND_VOID && (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED)) {
+                        parser_report_error(ctx, current_token, "'unsigned' cannot be applied to 'void'");
+                    } else {
+                        specifiers->type_kind = type_kind;
                     }
-                    current_token = parser_get_token(ctx);
-                    continue;
-                }
-                if (
-                    (specifiers->modifiers & TYPE_MODIFIER_SIGNED) > 0
-                    && current_token->identifier->keyword_code == KEYWORD_VOID
-                ) {
-                    parser_report_error(ctx, current_token, "'signed' cannot be applied to 'void'");
-                    current_token = parser_get_token(ctx);
-                    continue;
-                }
-                if (
-                    (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED) > 0
-                    && current_token->identifier->keyword_code == KEYWORD_VOID
-                ) {
-                    parser_report_error(ctx, current_token, "'unsigned' cannot be applied to 'void'");
-                    current_token = parser_get_token(ctx);
-                    continue;
                 }
                 break;
             case KEYWORD_SIGNED:
                 if (specifiers->modifiers & TYPE_MODIFIER_SIGNED) {
                     parser_report_error(ctx, current_token, "duplicate 'signed' keyword");
-                    current_token = parser_get_token(ctx);
-                    continue;
-                }
-                if (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED) {
+                } else if (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED) {
                     parser_report_error(ctx, current_token, "'signed' cannot be mixed with 'unsigned'");
-                    current_token = parser_get_token(ctx);
-                    continue;
-                }
-                if (specifiers->type_kind == TYPE_KIND_VOID) {
+                } else if (specifiers->type_kind == TYPE_KIND_VOID) {
                     parser_report_error(ctx, current_token, "'signed' cannot be applied to 'void'");
-                    current_token = parser_get_token(ctx);
-                    continue;
+                } else {
+                    specifiers->modifiers |= TYPE_MODIFIER_SIGNED;
                 }
                 break;
             case KEYWORD_UNSIGNED:
                 if (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED) {
                     parser_report_error(ctx, current_token, "duplicate 'unsigned' keyword");
-                    current_token = parser_get_token(ctx);
-                    continue;
-                }
-                if (specifiers->modifiers & TYPE_MODIFIER_SIGNED) {
+                } else if (specifiers->modifiers & TYPE_MODIFIER_SIGNED) {
                     parser_report_error(ctx, current_token, "'unsigned' cannot be mixed with 'signed'");
-                    current_token = parser_get_token(ctx);
-                    continue;
-                }
-                if (specifiers->type_kind == TYPE_KIND_VOID) {
+                } else if (specifiers->type_kind == TYPE_KIND_VOID) {
                     parser_report_error(ctx, current_token, "'unsigned' cannot be applied to 'void'");
-                    current_token = parser_get_token(ctx);
-                    continue;
+                } else {
+                    specifiers->modifiers |= TYPE_MODIFIER_UNSIGNED;
                 }
-                break;
-            default:
-                goto done;
-        }
-
-        switch (current_token->identifier->keyword_code) {
-            case KEYWORD_VOID:
-                specifiers->type_kind = TYPE_KIND_VOID;
-                break;
-            case KEYWORD_INT:
-                specifiers->type_kind = TYPE_KIND_INTEGER;
-                break;
-            case KEYWORD_UNSIGNED:
-                specifiers->modifiers |= TYPE_MODIFIER_UNSIGNED;
-                break;
-            case KEYWORD_SIGNED:
-                specifiers->modifiers |= TYPE_MODIFIER_SIGNED;
                 break;
             default:
                 goto done;
@@ -1395,6 +1398,16 @@ struct type * resolve_type(struct declaration_specifiers * specifiers)
             return &type_uint32;
         }
         return &type_sint32;
+    }
+
+    if (specifiers->type_kind == TYPE_KIND_CHAR) {
+        if (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED) {
+            return &type_uint8;
+        }
+        if (specifiers->modifiers & TYPE_MODIFIER_SIGNED) {
+            return &type_sint8;
+        }
+        return &type_char;
     }
 
     cclynx_fatal_error("FATAL ERROR: unhandled type\n");

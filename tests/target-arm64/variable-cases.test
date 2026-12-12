@@ -106,3 +106,239 @@ _main:
     ret
 
 @endtest
+
+@test("It should align an int variable placed after a char variable")
+@given("stdin")
+int main() {
+    char a;
+    int b;
+    a = 1;
+    b = 1000;
+    return b;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    mov w9, #1000
+    str w9, [sp, #4]
+    ldr w9, [sp, #4]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should use a sign-extending load for a 'char' variable")
+@given("stdin")
+int main() {
+    char a;
+    unsigned char b;
+    a = 1;
+    b = 2;
+    return a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    mov w9, #2
+    strb w9, [sp, #1]
+    ldrsb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should zero-extend when loading an 'unsigned char' variable")
+@given("stdin")
+unsigned char g() {
+    unsigned char b;
+    b = 2;
+    return b;
+}
+int main() {
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _g
+_g:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #2
+    strb w9, [sp, #0]
+    ldrb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    mov w9, #0
+    mov w0, w9
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should store a 'char' parameter with a byte store")
+@given("stdin")
+int f(char a, int b) {
+    return b;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _f
+_f:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    strb w0, [sp, #0]
+    str w1, [sp, #4]
+    ldr w9, [sp, #4]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should place spill slots at an aligned offset after 'char' locals")
+@given("stdin")
+int main() {
+    char c;
+    c = 1;
+    return 1 + (2 + (3 + (4 + (5 + (6 + (7 + (8 + (9 + 10))))))));
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #32
+    mov w9, #1
+    strb w9, [sp, #0]
+    mov w9, #1
+    mov w10, #2
+    mov w11, #3
+    mov w12, #4
+    mov w13, #5
+    mov w14, #6
+    mov w15, #7
+    str w9, [sp, #4]
+    mov w9, #8
+    str w10, [sp, #8]
+    mov w10, #9
+    str w11, [sp, #12]
+    mov w11, #10
+    str w12, [sp, #16]
+    add w12, w10, w11
+    add w10, w9, w12
+    add w9, w15, w10
+    add w10, w14, w9
+    add w9, w13, w10
+    ldr w10, [sp, #16]
+    add w11, w10, w9
+    ldr w9, [sp, #12]
+    add w10, w9, w11
+    ldr w9, [sp, #8]
+    add w11, w9, w10
+    ldr w9, [sp, #4]
+    add w10, w9, w11
+    mov w0, w10
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should use a zero-extending load for a plain 'char' variable with -funsigned-char")
+@given("stdin")
+int main() {
+    char c;
+    c = 1;
+    return c;
+}
+@whenRun("./bin/cclynx", args="--emit-asm -funsigned-char /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should not zero-extend a value converted to plain 'char' before a byte store with -funsigned-char")
+@given("stdin")
+int main() {
+    int x;
+    char c;
+    x = 1000;
+    c = x;
+    return c;
+}
+@whenRun("./bin/cclynx", args="--emit-asm -funsigned-char /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1000
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    strb w9, [sp, #4]
+    ldrb w9, [sp, #4]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest

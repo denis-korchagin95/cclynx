@@ -70,6 +70,7 @@ enum opcode
     OP_SUB,
     OP_NEG,
     OP_LOGICAL_NOT,
+    OP_CAST,
     OP_CALL,
     OP_ARG,
     OP_STORE_PARAM,

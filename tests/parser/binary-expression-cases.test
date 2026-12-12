@@ -1444,7 +1444,7 @@ int main() {
 }
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stdout")
-TranslationUnit: '{{any}}'
+TranslationUnit: 'stdin'
 └── FunctionDefinition: 'main' <unspecified-parameters>
     ├── ReturnType
     │   ├── category: 'basic'
@@ -1492,29 +1492,25 @@ TranslationUnit: '{{any}}'
         │       │   └── Type
         │       │       ├── category: 'basic'
         │       │       └── descriptor: 'int'
-        │       └── CastExpression
+        │       └── BinaryExpression
+        │           ├── Operation: '<'
         │           ├── Type
         │           │   ├── category: 'basic'
         │           │   └── descriptor: 'int'
-        │           └── BinaryExpression
-        │               ├── Operation: '<'
-        │               ├── Type
-        │               │   ├── category: 'basic'
-        │               │   └── descriptor: 'unsigned int'
-        │               ├── Lhs
-        │               │   └── CastExpression
-        │               │       ├── Type
-        │               │       │   ├── category: 'basic'
-        │               │       │   └── descriptor: 'unsigned int'
-        │               │       └── VariableExpression: 'x'
-        │               │           └── Type
-        │               │               ├── category: 'basic'
-        │               │               └── descriptor: 'int'
-        │               └── Rhs
-        │                   └── VariableExpression: 'y'
-        │                       └── Type
-        │                           ├── category: 'basic'
-        │                           └── descriptor: 'unsigned int'
+        │           ├── Lhs
+        │           │   └── CastExpression
+        │           │       ├── Type
+        │           │       │   ├── category: 'basic'
+        │           │       │   └── descriptor: 'unsigned int'
+        │           │       └── VariableExpression: 'x'
+        │           │           └── Type
+        │           │               ├── category: 'basic'
+        │           │               └── descriptor: 'int'
+        │           └── Rhs
+        │               └── VariableExpression: 'y'
+        │                   └── Type
+        │                       ├── category: 'basic'
+        │                       └── descriptor: 'unsigned int'
         └── JumpStatement
             ├── Operation: 'return'
             └── VariableExpression: 'z'
@@ -1537,7 +1533,7 @@ int main() {
 }
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stdout")
-TranslationUnit: '{{any}}'
+TranslationUnit: 'stdin'
 └── FunctionDefinition: 'main' <unspecified-parameters>
     ├── ReturnType
     │   ├── category: 'basic'
@@ -1585,29 +1581,25 @@ TranslationUnit: '{{any}}'
         │       │   └── Type
         │       │       ├── category: 'basic'
         │       │       └── descriptor: 'int'
-        │       └── CastExpression
+        │       └── BinaryExpression
+        │           ├── Operation: '<='
         │           ├── Type
         │           │   ├── category: 'basic'
         │           │   └── descriptor: 'int'
-        │           └── BinaryExpression
-        │               ├── Operation: '<='
-        │               ├── Type
-        │               │   ├── category: 'basic'
-        │               │   └── descriptor: 'unsigned int'
-        │               ├── Lhs
-        │               │   └── CastExpression
-        │               │       ├── Type
-        │               │       │   ├── category: 'basic'
-        │               │       │   └── descriptor: 'unsigned int'
-        │               │       └── VariableExpression: 'x'
-        │               │           └── Type
-        │               │               ├── category: 'basic'
-        │               │               └── descriptor: 'int'
-        │               └── Rhs
-        │                   └── VariableExpression: 'y'
-        │                       └── Type
-        │                           ├── category: 'basic'
-        │                           └── descriptor: 'unsigned int'
+        │           ├── Lhs
+        │           │   └── CastExpression
+        │           │       ├── Type
+        │           │       │   ├── category: 'basic'
+        │           │       │   └── descriptor: 'unsigned int'
+        │           │       └── VariableExpression: 'x'
+        │           │           └── Type
+        │           │               ├── category: 'basic'
+        │           │               └── descriptor: 'int'
+        │           └── Rhs
+        │               └── VariableExpression: 'y'
+        │                   └── Type
+        │                       ├── category: 'basic'
+        │                       └── descriptor: 'unsigned int'
         └── JumpStatement
             ├── Operation: 'return'
             └── VariableExpression: 'z'
@@ -1630,7 +1622,7 @@ int main() {
 }
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stdout")
-TranslationUnit: '{{any}}'
+TranslationUnit: 'stdin'
 └── FunctionDefinition: 'main' <unspecified-parameters>
     ├── ReturnType
     │   ├── category: 'basic'
@@ -1678,29 +1670,25 @@ TranslationUnit: '{{any}}'
         │       │   └── Type
         │       │       ├── category: 'basic'
         │       │       └── descriptor: 'int'
-        │       └── CastExpression
+        │       └── BinaryExpression
+        │           ├── Operation: '>='
         │           ├── Type
         │           │   ├── category: 'basic'
         │           │   └── descriptor: 'int'
-        │           └── BinaryExpression
-        │               ├── Operation: '>='
-        │               ├── Type
-        │               │   ├── category: 'basic'
-        │               │   └── descriptor: 'unsigned int'
-        │               ├── Lhs
-        │               │   └── CastExpression
-        │               │       ├── Type
-        │               │       │   ├── category: 'basic'
-        │               │       │   └── descriptor: 'unsigned int'
-        │               │       └── VariableExpression: 'x'
-        │               │           └── Type
-        │               │               ├── category: 'basic'
-        │               │               └── descriptor: 'int'
-        │               └── Rhs
-        │                   └── VariableExpression: 'y'
-        │                       └── Type
-        │                           ├── category: 'basic'
-        │                           └── descriptor: 'unsigned int'
+        │           ├── Lhs
+        │           │   └── CastExpression
+        │           │       ├── Type
+        │           │       │   ├── category: 'basic'
+        │           │       │   └── descriptor: 'unsigned int'
+        │           │       └── VariableExpression: 'x'
+        │           │           └── Type
+        │           │               ├── category: 'basic'
+        │           │               └── descriptor: 'int'
+        │           └── Rhs
+        │               └── VariableExpression: 'y'
+        │                   └── Type
+        │                       ├── category: 'basic'
+        │                       └── descriptor: 'unsigned int'
         └── JumpStatement
             ├── Operation: 'return'
             └── VariableExpression: 'z'
@@ -1723,7 +1711,7 @@ int main() {
 }
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stdout")
-TranslationUnit: '{{any}}'
+TranslationUnit: 'stdin'
 └── FunctionDefinition: 'main' <unspecified-parameters>
     ├── ReturnType
     │   ├── category: 'basic'
@@ -1771,29 +1759,25 @@ TranslationUnit: '{{any}}'
         │       │   └── Type
         │       │       ├── category: 'basic'
         │       │       └── descriptor: 'int'
-        │       └── CastExpression
+        │       └── BinaryExpression
+        │           ├── Operation: '=='
         │           ├── Type
         │           │   ├── category: 'basic'
         │           │   └── descriptor: 'int'
-        │           └── BinaryExpression
-        │               ├── Operation: '=='
-        │               ├── Type
-        │               │   ├── category: 'basic'
-        │               │   └── descriptor: 'unsigned int'
-        │               ├── Lhs
-        │               │   └── CastExpression
-        │               │       ├── Type
-        │               │       │   ├── category: 'basic'
-        │               │       │   └── descriptor: 'unsigned int'
-        │               │       └── VariableExpression: 'x'
-        │               │           └── Type
-        │               │               ├── category: 'basic'
-        │               │               └── descriptor: 'int'
-        │               └── Rhs
-        │                   └── VariableExpression: 'y'
-        │                       └── Type
-        │                           ├── category: 'basic'
-        │                           └── descriptor: 'unsigned int'
+        │           ├── Lhs
+        │           │   └── CastExpression
+        │           │       ├── Type
+        │           │       │   ├── category: 'basic'
+        │           │       │   └── descriptor: 'unsigned int'
+        │           │       └── VariableExpression: 'x'
+        │           │           └── Type
+        │           │               ├── category: 'basic'
+        │           │               └── descriptor: 'int'
+        │           └── Rhs
+        │               └── VariableExpression: 'y'
+        │                   └── Type
+        │                       ├── category: 'basic'
+        │                       └── descriptor: 'unsigned int'
         └── JumpStatement
             ├── Operation: 'return'
             └── VariableExpression: 'z'
