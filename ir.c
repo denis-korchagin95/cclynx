@@ -289,8 +289,32 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
             break;
         case AST_NODE_KIND_CAST_EXPRESSION:
             {
-                do_generate_ir(ctx, function, node->content.node);
-                /* integer-to-integer casts (signedness change) are no-ops at IR level */
+                const struct ast_node * operand = node->content.node;
+
+                if (operand->kind == AST_NODE_KIND_INTEGER_CONSTANT_EXPRESSION && type_is_integer(node->type)) {
+                    struct ir_instruction * instruction = ir_create_instruction(ctx, OP_CONST);
+
+                    struct ir_operand * constant = ir_create_operand(ctx, OPERAND_KIND_CONSTANT);
+                    constant->type = node->type;
+                    constant->content.int_value = type_convert_value(node->type, operand->content.constant.value);
+
+                    instruction->op1 = constant;
+                    instruction->result = new_temporary_operand(ctx, function);
+                    instruction->result->type = node->type;
+
+                    ir_emit(function, instruction);
+                    break;
+                }
+
+                do_generate_ir(ctx, function, operand);
+
+                struct ir_instruction * instruction = ir_create_instruction(ctx, OP_CAST);
+                instruction->op1 = ir_last_instruction(function)->result;
+
+                instruction->result = new_temporary_operand(ctx, function);
+                instruction->result->type = node->type;
+
+                ir_emit(function, instruction);
             }
             break;
         case AST_NODE_KIND_ASSIGNMENT_EXPRESSION:

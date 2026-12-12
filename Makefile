@@ -62,6 +62,25 @@ test: clean build build-testers
 test-examples: build
 	./scripts/check-examples.sh
 
+DOCKER=docker
+DOCKER_BASE_IMAGE=ubuntu:24.04
+DOCKER_IMAGE=cclynx-examples
+DOCKER_PLATFORM=linux/amd64
+DOCKER_PACKAGES=make gcc gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu qemu-user
+
+docker-image:
+	printf 'FROM $(DOCKER_BASE_IMAGE)\nRUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $(DOCKER_PACKAGES) > /dev/null && rm -rf /var/lib/apt/lists/*\n' \
+		| $(DOCKER) build --quiet --platform $(DOCKER_PLATFORM) -t $(DOCKER_IMAGE) -
+
+test-examples-docker: docker-image
+	$(DOCKER) run --rm --platform $(DOCKER_PLATFORM) -v "$(CURDIR)":/src:ro $(DOCKER_IMAGE) bash -c '\
+		set -e; \
+		cp -r /src /work; \
+		cd /work; \
+		make clean > /dev/null; \
+		make build; \
+		./scripts/check-examples.sh'
+
 test-all: test test-examples
 
 clean:

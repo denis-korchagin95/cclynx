@@ -107,6 +107,9 @@ void print_ir_program(const struct ir_program * program, FILE * file)
             case OP_LOGICAL_NOT:
                 fprintf(file, "OP_LOGICAL_NOT t%llu, t%llu\n", instruction->op1->content.temp_id, instruction->result->content.temp_id);
                 break;
+            case OP_CAST:
+                fprintf(file, "OP_CAST t%llu, t%llu\n", instruction->op1->content.temp_id, instruction->result->content.temp_id);
+                break;
             case OP_DIV:
                 snprintf(buf, sizeof(buf), "t%llu, t%llu, t%llu", instruction->op1->content.temp_id, instruction->op2->content.temp_id, instruction->result->content.temp_id);
                 fprintf(file, "OP_DIV %s\n", buf);

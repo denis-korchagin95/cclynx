@@ -274,6 +274,10 @@ static unsigned int simulator_compute_max_spills(struct ir_function * func)
                 simulator_free(&ctx);
                 simulator_push(&ctx);
                 break;
+            case OP_CAST:
+                simulator_pop(&ctx);
+                simulator_push(&ctx);
+                break;
             case OP_RETURN:
                 if (ins->op1 != NULL) {
                     simulator_pop(&ctx);
@@ -560,6 +564,17 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                     fprintf(file, "    neg %s, %s\n", result_reg->name, op1_reg->name);
                     free_reg(op1_reg);
                     push_reg(ctx, result_reg);
+                }
+                break;
+            case OP_CAST:
+                {
+                    struct codegen_reg * reg = pop_reg(ctx);
+                    const struct type * from = instruction->op1->type;
+                    const struct type * to = instruction->result->type;
+                    if (to->size == 1 && (from->size != 1 || type_signedness_differs(from, to))) {
+                        fprintf(file, "    %s %s, %s\n", type_is_unsigned(to) ? "uxtb" : "sxtb", reg->name, reg->name);
+                    }
+                    push_reg(ctx, reg);
                 }
                 break;
             case OP_LOGICAL_NOT:

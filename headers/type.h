@@ -37,6 +37,13 @@ static inline int type_is_unsigned(const struct type * t)
     return (t->modifiers & TYPE_MODIFIER_UNSIGNED) != 0;
 }
 
+static inline int type_is_integer(const struct type * t)
+{
+    assert(t != NULL);
+
+    return t->kind == TYPE_KIND_INTEGER || t->kind == TYPE_KIND_CHAR;
+}
+
 static inline int type_signedness_differs(const struct type * a, const struct type * b)
 {
     assert(a != NULL);
@@ -47,5 +54,6 @@ static inline int type_signedness_differs(const struct type * a, const struct ty
 
 const char * type_stringify(const struct type * type);
 struct type * type_check(struct type * lhs, const struct type * rhs);
+long long int type_convert_value(const struct type * type, long long int value);
 
 #endif /* CCLYNX_TYPE_H */

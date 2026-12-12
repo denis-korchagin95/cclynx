@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <stdint.h>
 
 #include "type.h"
 #include "error.h"
@@ -29,6 +30,22 @@ const char * type_stringify(const struct type * type)
         default:
             return "<unknown type>";
     }
+}
+
+long long int type_convert_value(const struct type * type, long long int value)
+{
+    assert(type != NULL);
+
+    switch (type->size) {
+        case 1:
+            return type_is_unsigned(type) ? (long long int) (uint8_t) value : (long long int) (int8_t) value;
+        case 4:
+            return type_is_unsigned(type) ? (long long int) (uint32_t) value : (long long int) (int32_t) value;
+        default:
+            cclynx_fatal_error("FATAL ERROR: unsupported constant conversion to '%s'\n", type_stringify(type));
+    }
+
+    return value;
 }
 
 struct type * type_check(struct type * lhs, const struct type * rhs)

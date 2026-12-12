@@ -260,7 +260,8 @@ OP_STORE x, t5
 OP_JUMP ".L1"
 OP_LABEL ".L2"
 OP_LOAD x, t6
-OP_RETURN t6
+OP_CAST t6, t7
+OP_RETURN t7
 OP_FUNC_END
 
 @endtest
@@ -329,7 +330,8 @@ OP_STORE x, t5
 OP_JUMP ".L1"
 OP_LABEL ".L2"
 OP_LOAD x, t6
-OP_RETURN t6
+OP_CAST t6, t7
+OP_RETURN t7
 OP_FUNC_END
 
 @endtest

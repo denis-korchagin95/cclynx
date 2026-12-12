@@ -34,5 +34,7 @@ struct token * parser_get_token(struct parser_context * ctx);
 struct token * parser_peek_token(struct parser_context * ctx);
 void parser_putback_token(struct token * token, struct parser_context * ctx);
 void parser_report_warning(struct parser_context * ctx, enum warning_code code, const struct token * token, const char * fmt, ...);
+struct ast_node * parser_promote_integer(struct parser_context * ctx, struct ast_node * node);
+struct ast_node * parser_convert_implicitly(struct parser_context * ctx, struct ast_node * node, struct type * target_type, const struct token * token);
 
 #endif /* CCLYNX_PARSER_H */

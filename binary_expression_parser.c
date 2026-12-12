@@ -42,6 +42,9 @@ static struct type * cast_binary_operands(struct parser_context * ctx, enum warn
     assert(lhs_ptr != NULL);
     assert(rhs_ptr != NULL);
 
+    *lhs_ptr = parser_promote_integer(ctx, *lhs_ptr);
+    *rhs_ptr = parser_promote_integer(ctx, *rhs_ptr);
+
     struct type * lhs_type = (*lhs_ptr)->type;
     struct type * rhs_type = (*rhs_ptr)->type;
 
@@ -104,7 +107,11 @@ struct ast_node * parse_binary_expression(struct parser_context * ctx, enum bina
             return NULL;
         }
 
-        struct ast_node * binary_expression = ast_create_node(ctx->pool, entry->node_kind, cast_binary_operands(ctx, entry->sign_warning, current_token, &lhs, &rhs));
+        struct type * operands_type = cast_binary_operands(ctx, entry->sign_warning, current_token, &lhs, &rhs);
+        int is_comparison = entry->precedence == BINARY_EXPRESSION_PRECEDENCE_EQUALITY
+            || entry->precedence == BINARY_EXPRESSION_PRECEDENCE_RELATIONAL;
+
+        struct ast_node * binary_expression = ast_create_node(ctx->pool, entry->node_kind, is_comparison ? &type_sint32 : operands_type);
         binary_expression->content.binary_expression.operation = entry->operation;
         binary_expression->content.binary_expression.lhs = lhs;
         binary_expression->content.binary_expression.rhs = rhs;
