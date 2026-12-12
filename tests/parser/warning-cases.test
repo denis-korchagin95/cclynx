@@ -644,3 +644,64 @@ int foo(int x) {
 @expectOutput("stderr")
 
 @endtest
+
+@test("It should not warn about sign-compare for a promoted 'unsigned char' compared with 'unsigned int'")
+@given("stdin")
+int foo(unsigned char a, unsigned int b) {
+    return a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about sign-conversion for a promoted 'unsigned char' added to 'unsigned int'")
+@given("stdin")
+unsigned int foo(unsigned char a, unsigned int b) {
+    return a + b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should warn about sign-compare for a promoted plain 'char' compared with 'unsigned int' by default")
+@given("stdin")
+int foo(char a, unsigned int b) {
+    return a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:14: WARNING: implicit conversion changes signedness from 'int' to 'unsigned int', use an explicit cast
+
+@endtest
+
+@test("It should not warn about sign-compare for a promoted plain 'char' compared with 'unsigned int' with -funsigned-char")
+@given("stdin")
+int foo(char a, unsigned int b) {
+    return a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall -funsigned-char /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about sign-compare for a comparison result compared with 'unsigned int'")
+@given("stdin")
+int foo(int a, int b, unsigned int c) {
+    return (a < b) == c;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about sign-compare for an 'unsigned char' explicitly cast to 'int'")
+@given("stdin")
+int foo(unsigned char a, unsigned int b) {
+    return (int) a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest

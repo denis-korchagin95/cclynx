@@ -49,10 +49,14 @@ static struct type * cast_binary_operands(struct parser_context * ctx, enum warn
     struct type * rhs_type = (*rhs_ptr)->type;
 
     if (lhs_type->kind == rhs_type->kind && type_signedness_differs(lhs_type, rhs_type)) {
-        parser_report_warning(ctx, sign_warning, op_token,
-            "implicit conversion changes signedness from '%s' to '%s', use an explicit cast",
-            type_stringify(type_is_unsigned(lhs_type) ? rhs_type : lhs_type),
-            type_stringify(type_is_unsigned(lhs_type) ? lhs_type : rhs_type));
+        const struct ast_node * signed_operand = type_is_unsigned(lhs_type) ? *rhs_ptr : *lhs_ptr;
+
+        if (!ast_is_never_negative(signed_operand)) {
+            parser_report_warning(ctx, sign_warning, op_token,
+                "implicit conversion changes signedness from '%s' to '%s', use an explicit cast",
+                type_stringify(type_is_unsigned(lhs_type) ? rhs_type : lhs_type),
+                type_stringify(type_is_unsigned(lhs_type) ? lhs_type : rhs_type));
+        }
         struct type * target_type = type_is_unsigned(lhs_type) ? lhs_type : rhs_type;
 
         if (!type_is_unsigned(lhs_type)) {

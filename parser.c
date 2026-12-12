@@ -119,29 +119,6 @@ static struct ast_node * parser_create_cast(struct parser_context * ctx, struct 
     return cast;
 }
 
-static int ast_is_boolean_valued(const struct ast_node * node)
-{
-    if (node->kind == AST_NODE_KIND_UNARY_EXPRESSION) {
-        return node->content.unary_expression.operation == UNARY_OPERATION_LOGICAL_NOT;
-    }
-
-    if (node->kind != AST_NODE_KIND_BINARY_EXPRESSION) {
-        return 0;
-    }
-
-    switch (node->content.binary_expression.operation) {
-        case BINARY_OPERATION_LESS_THAN:
-        case BINARY_OPERATION_GREATER_THAN:
-        case BINARY_OPERATION_LESS_THAN_OR_EQUAL:
-        case BINARY_OPERATION_GREATER_THAN_OR_EQUAL:
-        case BINARY_OPERATION_EQUALITY:
-        case BINARY_OPERATION_INEQUALITY:
-            return 1;
-        default:
-            return 0;
-    }
-}
-
 struct ast_node * parser_promote_integer(struct parser_context * ctx, struct ast_node * node)
 {
     assert(ctx != NULL);
@@ -168,7 +145,7 @@ struct ast_node * parser_convert_implicitly(struct parser_context * ctx, struct 
     if (
         node->type->kind == target_type->kind
         && type_signedness_differs(node->type, target_type)
-        && !ast_is_boolean_valued(node)
+        && !ast_is_never_negative(node)
     ) {
         parser_report_warning(ctx, WARNING_SIGN_CONVERSION, token,
             "implicit conversion changes signedness from '%s' to '%s', use an explicit cast",
