@@ -571,7 +571,12 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                     struct codegen_reg * reg = pop_reg(ctx);
                     const struct type * from = instruction->op1->type;
                     const struct type * to = instruction->result->type;
-                    if (to->size == 1 && (from->size != 1 || type_signedness_differs(from, to))) {
+                    const struct ir_instruction * next = i + 1 < func->instruction_count ? func->instructions[i + 1] : NULL;
+                    int is_stored_as_byte = next != NULL
+                        && next->code == OP_STORE
+                        && next->op2 == instruction->result
+                        && next->op1->type->size == 1;
+                    if (to->size == 1 && (from->size != 1 || type_signedness_differs(from, to)) && !is_stored_as_byte) {
                         fprintf(file, "    %s %s, %s\n", type_is_unsigned(to) ? "uxtb" : "sxtb", reg->name, reg->name);
                     }
                     push_reg(ctx, reg);
@@ -667,7 +672,12 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                     }
 
                     struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER);
-                    fprintf(file, "    mov %s, w0\n", result_reg->name);
+                    const struct type * result_type = instruction->result->type;
+                    if (result_type->size == 1) {
+                        fprintf(file, "    %s %s, w0\n", type_is_unsigned(result_type) ? "uxtb" : "sxtb", result_reg->name);
+                    } else {
+                        fprintf(file, "    mov %s, w0\n", result_reg->name);
+                    }
                     push_reg(ctx, result_reg);
                 }
                 break;
