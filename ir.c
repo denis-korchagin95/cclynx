@@ -8,6 +8,7 @@
 #include "type.h"
 #include "symbol.h"
 #include "error.h"
+#include "util.h"
 
 static struct ir_instruction * ir_create_instruction(struct ir_context * ctx, enum opcode code);
 static struct ir_operand * ir_create_operand(struct ir_context * ctx, enum operand_kind kind);
@@ -16,6 +17,7 @@ static void do_generate_ir(struct ir_context * ctx, struct ir_function * functio
 static void ir_emit(struct ir_function * function, struct ir_instruction * instruction);
 static struct ir_operand * new_temporary_operand(struct ir_context * ctx, struct ir_function * function);
 static void ir_generate_condition(struct ir_context * ctx, struct ir_function * function, struct ast_node * condition, struct ir_operand * jump_label);
+static size_t ir_allocate_local_variable(struct ir_context * ctx, const struct type * type);
 
 void ir_context_init(struct ir_context * ctx, struct memory_blob_pool * pool)
 {
@@ -103,10 +105,9 @@ void ir_program_generate(struct ir_context * ctx, struct ir_program * program, c
         struct ir_operand * variable = alloc_operand(ctx);
         variable->kind = OPERAND_KIND_VARIABLE;
         variable->content.variable.symbol = param_symbol;
-        variable->content.variable.offset = ctx->current_func->result->content.function.local_vars_size;
+        variable->content.variable.offset = ir_allocate_local_variable(ctx, param_symbol->type);
         variable->type = param_symbol->type;
         param_symbol->ir_operand = variable;
-        ctx->current_func->result->content.function.local_vars_size += param_symbol->type->size;
 
         struct ir_instruction * store_param = ir_create_instruction(ctx, OP_STORE_PARAM);
         store_param->op1 = variable;
@@ -262,10 +263,9 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
                     variable = alloc_operand(ctx);
                     variable->kind = OPERAND_KIND_VARIABLE;
                     variable->content.variable.symbol = node->content.symbol;
-                    variable->content.variable.offset = ctx->current_func->result->content.function.local_vars_size;
+                    variable->content.variable.offset = ir_allocate_local_variable(ctx, node->content.symbol->type);
                     variable->type = node->content.symbol->type;
                     node->content.symbol->ir_operand = variable;
-                    ctx->current_func->result->content.function.local_vars_size += node->content.symbol->type->size;
                 }
 
                 ctx->last_variable = variable;
@@ -659,4 +659,20 @@ void ir_generate_condition(struct ir_context * ctx, struct ir_function * functio
 
         ir_emit(function, instruction);
     }
+}
+
+static size_t ir_allocate_local_variable(struct ir_context * ctx, const struct type * type)
+{
+    assert(ctx != NULL);
+    assert(ctx->current_func != NULL);
+    assert(type != NULL);
+    assert(type->size > 0);
+    assert(type->alignment > 0);
+
+    size_t * local_vars_size = &ctx->current_func->result->content.function.local_vars_size;
+    size_t offset = align_up(*local_vars_size, type->alignment);
+
+    *local_vars_size = offset + type->size;
+
+    return offset;
 }

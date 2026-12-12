@@ -9,6 +9,38 @@
 #include "type.h"
 #include "error.h"
 
+static const char * store_mnemonic(const struct type * type)
+{
+    assert(type != NULL);
+
+    switch (type->size) {
+        case 1:
+            return "strb";
+        case 4:
+            return "str";
+        default:
+            cclynx_fatal_error("FATAL ERROR: unsupported store size %zu for type '%s'\n", type->size, type_stringify(type));
+    }
+
+    return NULL;
+}
+
+static const char * load_mnemonic(const struct type * type)
+{
+    assert(type != NULL);
+
+    switch (type->size) {
+        case 1:
+            return type_is_unsigned(type) ? "ldrb" : "ldrsb";
+        case 4:
+            return "ldr";
+        default:
+            cclynx_fatal_error("FATAL ERROR: unsupported load size %zu for type '%s'\n", type->size, type_stringify(type));
+    }
+
+    return NULL;
+}
+
 static const struct codegen_reg initial_regs[CODEGEN_REG_COUNT] = {
     { "w9",  CODEGEN_REG_KIND_INTEGER,   0, },
     { "w10", CODEGEN_REG_KIND_INTEGER,   0, },
@@ -295,7 +327,7 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
             case OP_FUNC:
                 {
                     ctx->current_func_max_spills = simulator_compute_max_spills(func);
-                    ctx->current_func_locals_size = instruction->result->content.function.local_vars_size;
+                    ctx->current_func_locals_size = align_up(instruction->result->content.function.local_vars_size, 4);
                     memset(ctx->spill_slot_used, 0, sizeof(ctx->spill_slot_used));
                     size_t frame_size = align_up(ctx->current_func_locals_size + ctx->current_func_max_spills * 4, 16);
                     fprintf(file, ".global _%s\n", instruction->result->content.function.identifier->name);
@@ -315,7 +347,7 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
             case OP_STORE:
                 {
                     struct codegen_reg * result_reg = pop_reg(ctx);
-                    fprintf(file, "    str %s, [sp, #%zu]\n", result_reg->name, instruction->op1->content.variable.offset);
+                    fprintf(file, "    %s %s, [sp, #%zu]\n", store_mnemonic(instruction->op1->type), result_reg->name, instruction->op1->content.variable.offset);
                     free_reg(result_reg);
                 }
                 break;
@@ -559,7 +591,7 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                         free_reg(result_reg);
                     }
 
-                    size_t locals = instruction->result->content.function.local_vars_size;
+                    size_t locals = align_up(instruction->result->content.function.local_vars_size, 4);
                     size_t frame_size = align_up(locals + ctx->current_func_max_spills * 4, 16);
                     if (frame_size > 0) {
                         fprintf(file, "    add sp, sp, #%zu\n", frame_size);
@@ -572,7 +604,7 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                 {
                     size_t offset = instruction->op1->content.variable.offset;
                     int param_index = (int) instruction->op2->content.int_value;
-                    fprintf(file, "    str w%d, [sp, #%zu]\n", param_index, offset);
+                    fprintf(file, "    %s w%d, [sp, #%zu]\n", store_mnemonic(instruction->op1->type), param_index, offset);
                 }
                 break;
             case OP_ARG:
@@ -666,6 +698,6 @@ void op_load(struct codegen_context * ctx, FILE * output, struct ir_operand * op
     assert(op1->type != NULL);
 
     struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER);
-    fprintf(output, "    ldr %s, [sp, #%zu]\n", result_reg->name, op1->content.variable.offset);
+    fprintf(output, "    %s %s, [sp, #%zu]\n", load_mnemonic(op1->type), result_reg->name, op1->content.variable.offset);
     push_reg(ctx, result_reg);
 }
