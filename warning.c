@@ -21,6 +21,7 @@ static const struct warning_entry warning_table[WARNING_COUNT] = {
     [WARNING_SIGN_CONVERSION]          = { "sign-conversion",          WARNING_CATEGORY_SIGNEDNESS },
     [WARNING_SIGN_COMPARE]             = { "sign-compare",             WARNING_CATEGORY_SIGNEDNESS },
     [WARNING_REDUNDANT_LOGICAL_NOT]    = { "redundant-logical-not",    WARNING_CATEGORY_REDUNDANT },
+    [WARNING_CONSTANT_CONVERSION]      = { "constant-conversion",      WARNING_CATEGORY_NONE },
 };
 
 static const char * category_names[WARNING_CATEGORY_COUNT] = {

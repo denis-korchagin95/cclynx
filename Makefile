@@ -5,6 +5,7 @@ BIN_TESTERS=bin/testers/
 OBJ=obj/
 PROGRAM=cclynx
 CFLAGS=-std=c11 -g2 -Wall -Wextra -pedantic -O2
+DEPFLAGS=-MMD -MP
 HEADERS=headers/
 TESTERS=testers/
 
@@ -92,9 +93,11 @@ test-all: test test-examples
 clean:
 	rm -rfv $(BIN)$(PROGRAM)
 	rm -rfv $(BIN_TESTERS)
-	rm -rfv $(OBJ)$(TESTERS)*.o
-	rm -rfv $(OBJ)*.o
+	rm -rfv $(OBJ)$(TESTERS)*.o $(OBJ)$(TESTERS)*.d
+	rm -rfv $(OBJ)*.o $(OBJ)*.d
 
 $(OBJ)%.o: %.c
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -I$(HEADERS) -c $< -o $@
+	$(CC) $(CFLAGS) $(DEPFLAGS) -I$(HEADERS) -c $< -o $@
+
+-include $(wildcard $(OBJ)*.d $(OBJ)$(TESTERS)*.d)

@@ -152,6 +152,22 @@ struct ast_node * parser_convert_implicitly(struct parser_context * ctx, struct 
             type_stringify(node->type), type_stringify(target_type));
     }
 
+    long long int value;
+
+    if (target_type->size < node->type->size && ast_evaluate_integer_constant(node, &value)) {
+        long long int converted_value = type_convert_value(target_type, value);
+        unsigned int bits = (unsigned int) target_type->size * 8;
+        int fits_target_width = type_is_unsigned(node->type)
+            ? value <= (1LL << bits) - 1
+            : value >= -(1LL << (bits - 1)) && value <= (1LL << (bits - 1)) - 1;
+
+        if (converted_value != value && !fits_target_width) {
+            parser_report_warning(ctx, WARNING_CONSTANT_CONVERSION, token,
+                "implicit conversion from '%s' to '%s' changes value from %lld to %lld",
+                type_stringify(node->type), type_stringify(target_type), value, converted_value);
+        }
+    }
+
     return parser_create_cast(ctx, node, target_type);
 }
 

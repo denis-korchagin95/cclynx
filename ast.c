@@ -77,3 +77,25 @@ bool ast_is_never_negative(const struct ast_node * node)
             return false;
     }
 }
+
+bool ast_evaluate_integer_constant(const struct ast_node * node, long long int * value)
+{
+    assert(node != NULL);
+    assert(value != NULL);
+
+    if (node->kind == AST_NODE_KIND_INTEGER_CONSTANT_EXPRESSION) {
+        *value = node->content.constant.value;
+        return true;
+    }
+
+    if (
+        node->kind == AST_NODE_KIND_UNARY_EXPRESSION
+        && node->content.unary_expression.operation == UNARY_OPERATION_NEGATE
+        && ast_evaluate_integer_constant(node->content.unary_expression.operand, value)
+    ) {
+        *value = -*value;
+        return true;
+    }
+
+    return false;
+}
