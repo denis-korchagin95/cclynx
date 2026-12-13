@@ -37,3 +37,43 @@ OP_RETURN t5
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate IR code for a 'long' variable")
+@given("stdin")
+int main() {
+    long a;
+    a = -5;
+    return (int) a;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 5, t0
+OP_NEG t0, t1
+OP_CAST t1, t2
+OP_STORE a, t2
+OP_LOAD a, t3
+OP_CAST t3, t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
+
+@test("It should fold an 'unsigned long' constant conversion in IR")
+@given("stdin")
+int main() {
+    unsigned long b;
+    b = 4294967295u;
+    return b;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 4294967295, t0
+OP_STORE b, t0
+OP_LOAD b, t1
+OP_CAST t1, t2
+OP_RETURN t2
+OP_FUNC_END
+
+@endtest

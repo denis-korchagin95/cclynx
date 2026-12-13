@@ -1345,6 +1345,8 @@ void parse_declaration_specifiers(struct parser_context * ctx, struct declaratio
                         parser_report_error(ctx, current_token, "'signed' cannot be applied to 'void'");
                     } else if (type_kind == TYPE_KIND_VOID && (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED)) {
                         parser_report_error(ctx, current_token, "'unsigned' cannot be applied to 'void'");
+                    } else if (type_kind != TYPE_KIND_INTEGER && (specifiers->modifiers & TYPE_MODIFIER_LONG)) {
+                        parser_report_error(ctx, current_token, "'long' cannot be applied to '%s'", current_token->identifier->name);
                     } else {
                         specifiers->type_kind = type_kind;
                     }
@@ -1372,6 +1374,15 @@ void parse_declaration_specifiers(struct parser_context * ctx, struct declaratio
                     specifiers->modifiers |= TYPE_MODIFIER_UNSIGNED;
                 }
                 break;
+            case KEYWORD_LONG:
+                if (specifiers->modifiers & TYPE_MODIFIER_LONG) {
+                    parser_report_error(ctx, current_token, "'long long' is not supported");
+                } else if (specifiers->type_kind == TYPE_KIND_VOID || specifiers->type_kind == TYPE_KIND_CHAR) {
+                    parser_report_error(ctx, current_token, "'long' cannot be applied to '%s'", specifiers->type_kind == TYPE_KIND_VOID ? "void" : "char");
+                } else {
+                    specifiers->modifiers |= TYPE_MODIFIER_LONG;
+                }
+                break;
             default:
                 goto done;
         }
@@ -1388,7 +1399,7 @@ struct type * resolve_type(struct declaration_specifiers * specifiers)
     assert(specifiers != NULL);
 
     if (specifiers->type_kind == TYPE_KIND_UNDEFINED) {
-        if ((specifiers->modifiers & TYPE_MODIFIER_SIGN_MASK) != 0) {
+        if ((specifiers->modifiers & (TYPE_MODIFIER_SIGN_MASK | TYPE_MODIFIER_LONG)) != 0) {
             specifiers->type_kind = TYPE_KIND_INTEGER;
         } else {
             return NULL;
@@ -1400,6 +1411,9 @@ struct type * resolve_type(struct declaration_specifiers * specifiers)
     }
 
     if (specifiers->type_kind == TYPE_KIND_INTEGER) {
+        if (specifiers->modifiers & TYPE_MODIFIER_LONG) {
+            return (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED) ? &type_uint64 : &type_sint64;
+        }
         if (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED) {
             return &type_uint32;
         }

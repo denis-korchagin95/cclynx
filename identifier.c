@@ -25,6 +25,7 @@ static struct keyword
     {"break",       KEYWORD_BREAK},
     {"continue",    KEYWORD_CONTINUE},
     {"char",        KEYWORD_CHAR},
+    {"long",        KEYWORD_LONG},
 };
 
 

@@ -7,6 +7,8 @@
 struct type type_void = {TYPE_KIND_VOID, 0, 0, 0};
 struct type type_sint32 = {TYPE_KIND_INTEGER, 4, 4, TYPE_MODIFIER_SIGNED};
 struct type type_uint32 = {TYPE_KIND_INTEGER, 4, 4, TYPE_MODIFIER_UNSIGNED};
+struct type type_sint64 = {TYPE_KIND_INTEGER, 8, 8, TYPE_MODIFIER_SIGNED | TYPE_MODIFIER_LONG};
+struct type type_uint64 = {TYPE_KIND_INTEGER, 8, 8, TYPE_MODIFIER_UNSIGNED | TYPE_MODIFIER_LONG};
 struct type type_sint8 = {TYPE_KIND_CHAR, 1, 1, TYPE_MODIFIER_SIGNED};
 struct type type_uint8 = {TYPE_KIND_CHAR, 1, 1, TYPE_MODIFIER_UNSIGNED};
 /*
@@ -28,6 +30,9 @@ const char * type_stringify(const struct type * type)
         case TYPE_KIND_VOID:
             return "void";
         case TYPE_KIND_INTEGER:
+            if (type->modifiers & TYPE_MODIFIER_LONG) {
+                return (type->modifiers & TYPE_MODIFIER_UNSIGNED) ? "unsigned long" : "long";
+            }
             if (type->modifiers & TYPE_MODIFIER_UNSIGNED) {
                 return "unsigned int";
             }
@@ -54,6 +59,8 @@ long long int type_convert_value(const struct type * type, long long int value)
             return type_is_unsigned(type) ? (long long int) (uint8_t) value : (long long int) (int8_t) value;
         case 4:
             return type_is_unsigned(type) ? (long long int) (uint32_t) value : (long long int) (int32_t) value;
+        case 8:
+            return type_is_unsigned(type) ? (long long int) (uint64_t) value : (long long int) (int64_t) value;
         default:
             cclynx_fatal_error("FATAL ERROR: unsupported constant conversion to '%s'\n", type_stringify(type));
     }

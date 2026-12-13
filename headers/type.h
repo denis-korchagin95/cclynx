@@ -7,6 +7,7 @@
 
 #define TYPE_MODIFIER_SIGNED    (1 << 0)
 #define TYPE_MODIFIER_UNSIGNED  (1 << 1)
+#define TYPE_MODIFIER_LONG      (1 << 2)
 #define TYPE_MODIFIER_SIGN_MASK (TYPE_MODIFIER_SIGNED | TYPE_MODIFIER_UNSIGNED)
 
 enum type_kind
@@ -27,6 +28,8 @@ struct type
 
 extern struct type type_sint32;
 extern struct type type_uint32;
+extern struct type type_sint64;
+extern struct type type_uint64;
 extern struct type type_sint8;
 extern struct type type_uint8;
 extern struct type type_char;

@@ -14,10 +14,18 @@ enum codegen_reg_kind
     CODEGEN_REG_KIND_INTEGER,
 };
 
+enum codegen_reg_width
+{
+    CODEGEN_REG_WIDTH_32 = 0,
+    CODEGEN_REG_WIDTH_64,
+    CODEGEN_REG_WIDTH_COUNT,
+};
+
 struct codegen_reg
 {
     const char * name;
     enum codegen_reg_kind kind;
+    enum codegen_reg_width width;
     unsigned int busy;
 };
 
@@ -30,6 +38,7 @@ enum codegen_stack_entry_kind
 struct codegen_stack_entry
 {
     enum codegen_stack_entry_kind kind;
+    enum codegen_reg_width width;
     union {
         struct codegen_reg * reg;
         unsigned int spill_slot;
@@ -45,7 +54,7 @@ struct codegen_logical_snapshot
 
 struct codegen_context
 {
-    struct codegen_reg regs[CODEGEN_REG_COUNT];
+    struct codegen_reg regs[CODEGEN_REG_WIDTH_COUNT][CODEGEN_REG_COUNT];
     struct codegen_stack_entry reg_stack[CODEGEN_REG_STACK_SIZE];
     unsigned int reg_stack_pos;
     unsigned int current_func_max_spills;

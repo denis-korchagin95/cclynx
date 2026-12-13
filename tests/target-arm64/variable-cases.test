@@ -342,3 +342,203 @@ _main:
     ret
 
 @endtest
+
+@test("It should sign-extend an 'int' stored into a 'long' variable")
+@given("stdin")
+int main() {
+    long a;
+    a = -5;
+    return (int) a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #5
+    neg w10, w9
+    sxtw x10, w10
+    str x10, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should materialize an 'unsigned long' constant with movz/movk")
+@given("stdin")
+int main() {
+    unsigned long b;
+    b = 4294967295u;
+    return b;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    movz x9, #0xffff
+    movk x9, #0xffff, lsl #16
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should not extend an 'unsigned int' converted to 'long'")
+@given("stdin")
+int main() {
+    unsigned int u;
+    long a;
+    u = 7u;
+    a = u;
+    return (int) a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #7
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    str x9, [sp, #8]
+    ldr x9, [sp, #8]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should align a 'long' variable to 8 bytes")
+@given("stdin")
+int main() {
+    char c;
+    long a;
+    int x;
+    c = 1;
+    a = 2;
+    x = 3;
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #32
+    mov w9, #1
+    strb w9, [sp, #0]
+    mov x9, #2
+    str x9, [sp, #8]
+    mov w9, #3
+    str w9, [sp, #16]
+    ldr w9, [sp, #16]
+    mov w0, w9
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should truncate a 'long' to a byte store without an explicit extension")
+@given("stdin")
+int main() {
+    long a;
+    char c;
+    a = 300;
+    c = a;
+    return c;
+}
+@whenRun("./bin/cclynx", args="--emit-asm --no-warnings /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #300
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    strb w9, [sp, #8]
+    ldrsb w9, [sp, #8]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should sign-extend a 'signed char' converted to 'long'")
+@given("stdin")
+int main() {
+    signed char s;
+    long b;
+    s = -3;
+    b = s;
+    return (int) b;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #3
+    neg w10, w9
+    strb w10, [sp, #0]
+    ldrsb w9, [sp, #0]
+    sxtw x9, w9
+    str x9, [sp, #8]
+    ldr x9, [sp, #8]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should reject 64-bit operands in operations not supported yet")
+@given("stdin")
+int main() {
+    long a;
+    a = 1;
+    return a + 1;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: 64-bit operands are not supported yet for this operation
+
+@endtest
