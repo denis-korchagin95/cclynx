@@ -18,7 +18,6 @@ OBJECTS_HASHMAP_TESTER+=hashmap.o
 OBJECTS_HASHMAP_TESTER+=cclynx.o
 OBJECTS_HASHMAP_TESTER+=allocator.o
 OBJECTS_HASHMAP_TESTER+=error.o
-OBJECTS_HASHMAP_TESTER+=util.o
 OBJECTS_HASHMAP_TESTER+=source.o
 
 
@@ -40,7 +39,6 @@ OBJECTS+=binary_expression_parser.o
 OBJECTS+=ir.o
 OBJECTS+=target-arm64.o
 OBJECTS+=warning.o
-OBJECTS+=util.o
 OBJECTS+=main.o
 OBJECTS+=source.o
 
