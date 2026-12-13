@@ -522,6 +522,10 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
                 callee->content.function.identifier = node->content.function_call.function->identifier;
                 call_instruction->op1 = callee;
 
+                struct ir_operand * argument_count = ir_create_operand(ctx, OPERAND_KIND_CONSTANT);
+                argument_count->content.int_value = node->content.function_call.argument_count;
+                call_instruction->op2 = argument_count;
+
                 call_instruction->result = new_temporary_operand(ctx, function);
                 call_instruction->result->type = node->type;
 

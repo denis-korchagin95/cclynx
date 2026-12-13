@@ -217,6 +217,7 @@ static unsigned int simulator_compute_max_spills(struct ir_function * func)
             case OP_JUMP:
             case OP_NOP:
             case OP_STORE_PARAM:
+            case OP_ARG:
                 break;
             case OP_CONST:
             case OP_LOAD:
@@ -225,7 +226,6 @@ static unsigned int simulator_compute_max_spills(struct ir_function * func)
                 break;
             case OP_STORE:
             case OP_JUMP_IF_FALSE:
-            case OP_ARG:
                 simulator_pop(&ctx);
                 simulator_free(&ctx);
                 break;
@@ -296,6 +296,10 @@ static unsigned int simulator_compute_max_spills(struct ir_function * func)
                 }
                 break;
             case OP_CALL:
+                for (long long int k = 0; k < ins->op2->content.int_value; ++k) {
+                    simulator_pop(&ctx);
+                    simulator_free(&ctx);
+                }
                 simulator_alloc(&ctx);
                 simulator_push(&ctx);
                 break;
@@ -721,15 +725,19 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                 }
                 break;
             case OP_ARG:
-                {
-                    struct codegen_reg * arg_reg = pop_reg(ctx);
-                    int arg_index = (int) instruction->op2->content.int_value;
-                    fprintf(file, "    mov w%d, %s\n", arg_index, arg_reg->name);
-                    free_reg(arg_reg);
-                }
+                assert(ctx->reg_stack_pos > 0);
                 break;
             case OP_CALL:
                 {
+                    int argument_count = (int) instruction->op2->content.int_value;
+                    assert(argument_count >= 0 && (unsigned int) argument_count <= ctx->reg_stack_pos);
+
+                    for (int arg_index = argument_count - 1; arg_index >= 0; --arg_index) {
+                        struct codegen_reg * arg_reg = pop_reg(ctx);
+                        fprintf(file, "    mov w%d, %s\n", arg_index, arg_reg->name);
+                        free_reg(arg_reg);
+                    }
+
                     size_t saved_real_count = 0;
                     for (size_t j = 0; j < ctx->reg_stack_pos; ++j) {
                         if (ctx->reg_stack[j].kind == CODEGEN_STACK_ENTRY_REAL) {
