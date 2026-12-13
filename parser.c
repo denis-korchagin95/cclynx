@@ -49,7 +49,7 @@ void parse_declaration_specifiers(struct parser_context * ctx, struct declaratio
 struct type * resolve_type(struct declaration_specifiers * specifiers);
 
 
-static void parser_report_error(struct parser_context * ctx, const struct token * token, const char * fmt, ...)
+void parser_report_error(struct parser_context * ctx, const struct token * token, const char * fmt, ...)
 {
     assert(ctx != NULL);
     assert(token != NULL);
@@ -849,7 +849,7 @@ struct ast_node * parse_assignment_expression(struct parser_context * ctx)
 {
     assert(ctx != NULL);
 
-    struct ast_node * lhs = parse_binary_expression(ctx, BINARY_EXPRESSION_PRECEDENCE_EQUALITY);
+    struct ast_node * lhs = parse_binary_expression(ctx, BINARY_EXPRESSION_PRECEDENCE_LOWEST);
 
     if (lhs == NULL || lhs->kind != AST_NODE_KIND_VARIABLE_EXPRESSION) {
         return lhs;
@@ -861,7 +861,7 @@ struct ast_node * parse_assignment_expression(struct parser_context * ctx)
 
     struct token * current_token = parser_get_token(ctx);
 
-    struct ast_node * initializer = parse_binary_expression(ctx, BINARY_EXPRESSION_PRECEDENCE_EQUALITY);
+    struct ast_node * initializer = parse_binary_expression(ctx, BINARY_EXPRESSION_PRECEDENCE_LOWEST);
     if (initializer == NULL) {
         return NULL;
     }

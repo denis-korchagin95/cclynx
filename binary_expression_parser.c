@@ -10,27 +10,34 @@
 
 struct ast_node * parse_cast_expression(struct parser_context * ctx);
 
+enum binary_operator_kind {
+    BINARY_OPERATOR_KIND_ARITHMETIC,
+    BINARY_OPERATOR_KIND_COMPARISON,
+    BINARY_OPERATOR_KIND_LOGICAL,
+};
+
 struct op_entry {
     int token_kind;
     char first_ch;
     enum binary_operation operation;
     enum binary_expression_precedence precedence;
     enum ast_node_kind node_kind;
-    enum warning_code sign_warning;
+    enum binary_operator_kind kind;
 };
 
 static const struct op_entry ops[] = {
-    { TOKEN_KIND_EQUAL_PUNCTUATOR,     0,   BINARY_OPERATION_EQUALITY,     BINARY_EXPRESSION_PRECEDENCE_EQUALITY,       AST_NODE_KIND_BINARY_EXPRESSION, WARNING_SIGN_COMPARE },
-    { TOKEN_KIND_NOT_EQUAL_PUNCTUATOR, 0,   BINARY_OPERATION_INEQUALITY,   BINARY_EXPRESSION_PRECEDENCE_EQUALITY,       AST_NODE_KIND_BINARY_EXPRESSION, WARNING_SIGN_COMPARE },
-    { TOKEN_KIND_PUNCTUATOR,           '<', BINARY_OPERATION_LESS_THAN,              BINARY_EXPRESSION_PRECEDENCE_RELATIONAL,     AST_NODE_KIND_BINARY_EXPRESSION, WARNING_SIGN_COMPARE },
-    { TOKEN_KIND_PUNCTUATOR,           '>', BINARY_OPERATION_GREATER_THAN,           BINARY_EXPRESSION_PRECEDENCE_RELATIONAL,     AST_NODE_KIND_BINARY_EXPRESSION, WARNING_SIGN_COMPARE },
-    { TOKEN_KIND_LESS_EQUAL_PUNCTUATOR,    0,   BINARY_OPERATION_LESS_THAN_OR_EQUAL,     BINARY_EXPRESSION_PRECEDENCE_RELATIONAL,     AST_NODE_KIND_BINARY_EXPRESSION, WARNING_SIGN_COMPARE },
-    { TOKEN_KIND_GREATER_EQUAL_PUNCTUATOR, 0,   BINARY_OPERATION_GREATER_THAN_OR_EQUAL,  BINARY_EXPRESSION_PRECEDENCE_RELATIONAL,     AST_NODE_KIND_BINARY_EXPRESSION, WARNING_SIGN_COMPARE },
-    { TOKEN_KIND_PUNCTUATOR,           '+', BINARY_OPERATION_ADDITION,     BINARY_EXPRESSION_PRECEDENCE_ADDITIVE,       AST_NODE_KIND_BINARY_EXPRESSION, WARNING_SIGN_CONVERSION },
-    { TOKEN_KIND_PUNCTUATOR,           '-', BINARY_OPERATION_SUBTRACTION,  BINARY_EXPRESSION_PRECEDENCE_ADDITIVE,       AST_NODE_KIND_BINARY_EXPRESSION, WARNING_SIGN_CONVERSION },
-    { TOKEN_KIND_PUNCTUATOR,           '*', BINARY_OPERATION_MULTIPLY,     BINARY_EXPRESSION_PRECEDENCE_MULTIPLICATIVE, AST_NODE_KIND_BINARY_EXPRESSION, WARNING_SIGN_CONVERSION },
-    { TOKEN_KIND_PUNCTUATOR,           '/', BINARY_OPERATION_DIVIDE,       BINARY_EXPRESSION_PRECEDENCE_MULTIPLICATIVE, AST_NODE_KIND_BINARY_EXPRESSION, WARNING_SIGN_CONVERSION },
-    { TOKEN_KIND_PUNCTUATOR,           '%', BINARY_OPERATION_MODULO,       BINARY_EXPRESSION_PRECEDENCE_MULTIPLICATIVE, AST_NODE_KIND_BINARY_EXPRESSION, WARNING_SIGN_CONVERSION },
+    { TOKEN_KIND_LOGICAL_AND_PUNCTUATOR,   0,   BINARY_OPERATION_LOGICAL_AND,            BINARY_EXPRESSION_PRECEDENCE_LOGICAL_AND,    AST_NODE_KIND_BINARY_EXPRESSION, BINARY_OPERATOR_KIND_LOGICAL },
+    { TOKEN_KIND_EQUAL_PUNCTUATOR,         0,   BINARY_OPERATION_EQUALITY,               BINARY_EXPRESSION_PRECEDENCE_EQUALITY,       AST_NODE_KIND_BINARY_EXPRESSION, BINARY_OPERATOR_KIND_COMPARISON },
+    { TOKEN_KIND_NOT_EQUAL_PUNCTUATOR,     0,   BINARY_OPERATION_INEQUALITY,             BINARY_EXPRESSION_PRECEDENCE_EQUALITY,       AST_NODE_KIND_BINARY_EXPRESSION, BINARY_OPERATOR_KIND_COMPARISON },
+    { TOKEN_KIND_PUNCTUATOR,               '<', BINARY_OPERATION_LESS_THAN,              BINARY_EXPRESSION_PRECEDENCE_RELATIONAL,     AST_NODE_KIND_BINARY_EXPRESSION, BINARY_OPERATOR_KIND_COMPARISON },
+    { TOKEN_KIND_PUNCTUATOR,               '>', BINARY_OPERATION_GREATER_THAN,           BINARY_EXPRESSION_PRECEDENCE_RELATIONAL,     AST_NODE_KIND_BINARY_EXPRESSION, BINARY_OPERATOR_KIND_COMPARISON },
+    { TOKEN_KIND_LESS_EQUAL_PUNCTUATOR,    0,   BINARY_OPERATION_LESS_THAN_OR_EQUAL,     BINARY_EXPRESSION_PRECEDENCE_RELATIONAL,     AST_NODE_KIND_BINARY_EXPRESSION, BINARY_OPERATOR_KIND_COMPARISON },
+    { TOKEN_KIND_GREATER_EQUAL_PUNCTUATOR, 0,   BINARY_OPERATION_GREATER_THAN_OR_EQUAL,  BINARY_EXPRESSION_PRECEDENCE_RELATIONAL,     AST_NODE_KIND_BINARY_EXPRESSION, BINARY_OPERATOR_KIND_COMPARISON },
+    { TOKEN_KIND_PUNCTUATOR,               '+', BINARY_OPERATION_ADDITION,               BINARY_EXPRESSION_PRECEDENCE_ADDITIVE,       AST_NODE_KIND_BINARY_EXPRESSION, BINARY_OPERATOR_KIND_ARITHMETIC },
+    { TOKEN_KIND_PUNCTUATOR,               '-', BINARY_OPERATION_SUBTRACTION,            BINARY_EXPRESSION_PRECEDENCE_ADDITIVE,       AST_NODE_KIND_BINARY_EXPRESSION, BINARY_OPERATOR_KIND_ARITHMETIC },
+    { TOKEN_KIND_PUNCTUATOR,               '*', BINARY_OPERATION_MULTIPLY,               BINARY_EXPRESSION_PRECEDENCE_MULTIPLICATIVE, AST_NODE_KIND_BINARY_EXPRESSION, BINARY_OPERATOR_KIND_ARITHMETIC },
+    { TOKEN_KIND_PUNCTUATOR,               '/', BINARY_OPERATION_DIVIDE,                 BINARY_EXPRESSION_PRECEDENCE_MULTIPLICATIVE, AST_NODE_KIND_BINARY_EXPRESSION, BINARY_OPERATOR_KIND_ARITHMETIC },
+    { TOKEN_KIND_PUNCTUATOR,               '%', BINARY_OPERATION_MODULO,                 BINARY_EXPRESSION_PRECEDENCE_MULTIPLICATIVE, AST_NODE_KIND_BINARY_EXPRESSION, BINARY_OPERATOR_KIND_ARITHMETIC },
 };
 
 static const int num_ops = sizeof(ops) / sizeof(ops[0]);
@@ -75,6 +82,20 @@ static struct type * cast_binary_operands(struct parser_context * ctx, enum warn
     return type_check(lhs_type, rhs_type);
 }
 
+static struct ast_node * parse_logical_operand(struct parser_context * ctx, const struct token * op_token, struct ast_node * operand)
+{
+    assert(ctx != NULL);
+    assert(op_token != NULL);
+    assert(operand != NULL);
+
+    if (operand->type->kind == TYPE_KIND_VOID) {
+        parser_report_error(ctx, op_token, "invalid operand of type 'void' to %s", token_stringify(op_token));
+        return operand;
+    }
+
+    return parser_promote_integer(ctx, operand);
+}
+
 static const struct op_entry * match_operator(const struct token * token, enum binary_expression_precedence min_precedence)
 {
     for (int i = 0; i < num_ops; ++i) {
@@ -111,11 +132,26 @@ struct ast_node * parse_binary_expression(struct parser_context * ctx, enum bina
             return NULL;
         }
 
-        struct type * operands_type = cast_binary_operands(ctx, entry->sign_warning, current_token, &lhs, &rhs);
-        int is_comparison = entry->precedence == BINARY_EXPRESSION_PRECEDENCE_EQUALITY
-            || entry->precedence == BINARY_EXPRESSION_PRECEDENCE_RELATIONAL;
+        struct type * result_type = NULL;
 
-        struct ast_node * binary_expression = ast_create_node(ctx->pool, entry->node_kind, is_comparison ? &type_sint32 : operands_type);
+        switch (entry->kind) {
+            case BINARY_OPERATOR_KIND_LOGICAL:
+                lhs = parse_logical_operand(ctx, current_token, lhs);
+                rhs = parse_logical_operand(ctx, current_token, rhs);
+                result_type = &type_sint32;
+                break;
+            case BINARY_OPERATOR_KIND_COMPARISON:
+                (void)cast_binary_operands(ctx, WARNING_SIGN_COMPARE, current_token, &lhs, &rhs);
+                result_type = &type_sint32;
+                break;
+            case BINARY_OPERATOR_KIND_ARITHMETIC:
+                result_type = cast_binary_operands(ctx, WARNING_SIGN_CONVERSION, current_token, &lhs, &rhs);
+                break;
+        }
+
+        assert(result_type != NULL);
+
+        struct ast_node * binary_expression = ast_create_node(ctx->pool, entry->node_kind, result_type);
         binary_expression->content.binary_expression.operation = entry->operation;
         binary_expression->content.binary_expression.lhs = lhs;
         binary_expression->content.binary_expression.rhs = rhs;

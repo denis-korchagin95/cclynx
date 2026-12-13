@@ -829,3 +829,13 @@ int main() {
 @expectOutput("stderr")
 
 @endtest
+
+@test("It should not warn about sign-compare on logical-and expression with mixed signedness")
+@given("stdin")
+int foo(unsigned int x, int y) {
+    return x && y;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest

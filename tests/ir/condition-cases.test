@@ -363,3 +363,67 @@ OP_FUNC_END
 
 @endtest
 
+@test("It should generate IR code for if statement with logical-and condition")
+@given("stdin")
+int foo(int a, int b) {
+    if (a && b) {
+        return 1;
+    }
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_LOAD a, t0
+OP_LOGICAL_AND t0, ".L2"
+OP_LOAD b, t1
+OP_LOGICAL_AND t1, ".L2", t2
+OP_JUMP_IF_FALSE t2, ".L1"
+OP_CONST 1, t3
+OP_RETURN t3
+OP_LABEL ".L1"
+OP_CONST 0, t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for if-else statement with logical-and condition")
+@given("stdin")
+int foo(int a, int b) {
+    int r;
+    if (a > 1 && b < 2) {
+        r = 1;
+    } else {
+        r = 2;
+    }
+    return r;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_LOAD a, t0
+OP_CONST 1, t1
+OP_GT t0, t1, t2
+OP_LOGICAL_AND t2, ".L2"
+OP_LOAD b, t3
+OP_CONST 2, t4
+OP_LT t3, t4, t5
+OP_LOGICAL_AND t5, ".L2", t6
+OP_JUMP_IF_FALSE t6, ".L1"
+OP_CONST 1, t7
+OP_STORE r, t7
+OP_JUMP ".L3"
+OP_LABEL ".L1"
+OP_CONST 2, t8
+OP_STORE r, t8
+OP_LABEL ".L3"
+OP_LOAD r, t9
+OP_RETURN t9
+OP_FUNC_END
+
+@endtest

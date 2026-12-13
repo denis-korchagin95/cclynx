@@ -1891,3 +1891,357 @@ TranslationUnit: '{{any}}'
                             └── descriptor: 'int'
 
 @endtest
+
+@test("It should parse a logical-and expression (primitive case)")
+@given("stdin")
+int main() {
+    7 && 8;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── ExpressionStatement
+            └── BinaryExpression
+                ├── Operation: '&&'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                ├── Lhs
+                │   └── IntegerConstant: '7'
+                │       └── Type
+                │           ├── category: 'basic'
+                │           └── descriptor: 'int'
+                └── Rhs
+                    └── IntegerConstant: '8'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'int'
+
+@endtest
+
+@test("It should parse a logical-and expression as left-associative")
+@given("stdin")
+int main() {
+    1 && 2 && 3;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── ExpressionStatement
+            └── BinaryExpression
+                ├── Operation: '&&'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                ├── Lhs
+                │   └── BinaryExpression
+                │       ├── Operation: '&&'
+                │       ├── Type
+                │       │   ├── category: 'basic'
+                │       │   └── descriptor: 'int'
+                │       ├── Lhs
+                │       │   └── IntegerConstant: '1'
+                │       │       └── Type
+                │       │           ├── category: 'basic'
+                │       │           └── descriptor: 'int'
+                │       └── Rhs
+                │           └── IntegerConstant: '2'
+                │               └── Type
+                │                   ├── category: 'basic'
+                │                   └── descriptor: 'int'
+                └── Rhs
+                    └── IntegerConstant: '3'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'int'
+
+@endtest
+
+@test("It should parse a logical-and expression with lower precedence than equality and relational")
+@given("stdin")
+int main() {
+    1 == 2 && 3 < 4;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── ExpressionStatement
+            └── BinaryExpression
+                ├── Operation: '&&'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                ├── Lhs
+                │   └── BinaryExpression
+                │       ├── Operation: '=='
+                │       ├── Type
+                │       │   ├── category: 'basic'
+                │       │   └── descriptor: 'int'
+                │       ├── Lhs
+                │       │   └── IntegerConstant: '1'
+                │       │       └── Type
+                │       │           ├── category: 'basic'
+                │       │           └── descriptor: 'int'
+                │       └── Rhs
+                │           └── IntegerConstant: '2'
+                │               └── Type
+                │                   ├── category: 'basic'
+                │                   └── descriptor: 'int'
+                └── Rhs
+                    └── BinaryExpression
+                        ├── Operation: '<'
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'int'
+                        ├── Lhs
+                        │   └── IntegerConstant: '3'
+                        │       └── Type
+                        │           ├── category: 'basic'
+                        │           └── descriptor: 'int'
+                        └── Rhs
+                            └── IntegerConstant: '4'
+                                └── Type
+                                    ├── category: 'basic'
+                                    └── descriptor: 'int'
+
+@endtest
+
+@test("It should parse a logical-and expression with a parenthesized right operand")
+@given("stdin")
+int main() {
+    1 && (2 && 3);
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── ExpressionStatement
+            └── BinaryExpression
+                ├── Operation: '&&'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                ├── Lhs
+                │   └── IntegerConstant: '1'
+                │       └── Type
+                │           ├── category: 'basic'
+                │           └── descriptor: 'int'
+                └── Rhs
+                    └── BinaryExpression
+                        ├── Operation: '&&'
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'int'
+                        ├── Lhs
+                        │   └── IntegerConstant: '2'
+                        │       └── Type
+                        │           ├── category: 'basic'
+                        │           └── descriptor: 'int'
+                        └── Rhs
+                            └── IntegerConstant: '3'
+                                └── Type
+                                    ├── category: 'basic'
+                                    └── descriptor: 'int'
+
+@endtest
+
+@test("It should not insert implicit casts on logical-and expression with mixed signedness")
+@given("stdin")
+int foo(unsigned int x, int y) {
+    return x && y;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'foo' <2-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    ├── ParameterList
+    │   ├── Parameter: 'x'
+    │   │   └── Type
+    │   │       ├── category: 'basic'
+    │   │       └── descriptor: 'unsigned int'
+    │   └── Parameter: 'y'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '&&'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                ├── Lhs
+                │   └── VariableExpression: 'x'
+                │       └── Type
+                │           ├── category: 'basic'
+                │           └── descriptor: 'unsigned int'
+                └── Rhs
+                    └── VariableExpression: 'y'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'int'
+
+@endtest
+
+@test("It should promote char operands of logical-and expression to int")
+@given("stdin")
+int foo(char c, unsigned char u) {
+    return c && u;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'foo' <2-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    ├── ParameterList
+    │   ├── Parameter: 'c'
+    │   │   └── Type
+    │   │       ├── category: 'basic'
+    │   │       └── descriptor: 'char'
+    │   └── Parameter: 'u'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'unsigned char'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '&&'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                ├── Lhs
+                │   └── CastExpression
+                │       ├── Type
+                │       │   ├── category: 'basic'
+                │       │   └── descriptor: 'int'
+                │       └── VariableExpression: 'c'
+                │           └── Type
+                │               ├── category: 'basic'
+                │               └── descriptor: 'char'
+                └── Rhs
+                    └── CastExpression
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'int'
+                        └── VariableExpression: 'u'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'unsigned char'
+
+@endtest
+
+@test("It should parse a logical-and expression on the right side of an assignment")
+@given("stdin")
+int main() {
+    int a;
+    a = 1 && 0;
+    return a;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'a'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'int'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'a'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'int'
+        │       └── BinaryExpression
+        │           ├── Operation: '&&'
+        │           ├── Type
+        │           │   ├── category: 'basic'
+        │           │   └── descriptor: 'int'
+        │           ├── Lhs
+        │           │   └── IntegerConstant: '1'
+        │           │       └── Type
+        │           │           ├── category: 'basic'
+        │           │           └── descriptor: 'int'
+        │           └── Rhs
+        │               └── IntegerConstant: '0'
+        │                   └── Type
+        │                       ├── category: 'basic'
+        │                       └── descriptor: 'int'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── VariableExpression: 'a'
+                └── Type
+                    ├── category: 'basic'
+                    └── descriptor: 'int'
+
+@endtest
+
+@test("It should raise an error on void left operand of logical-and expression")
+@given("stdin")
+void f() {
+    return;
+}
+int main() {
+    return f() && 1;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:5:16: ERROR: invalid operand of type 'void' to '&&'
+
+@endtest
+
+@test("It should raise an error on void right operand of logical-and expression")
+@given("stdin")
+void f() {
+    return;
+}
+int main() {
+    return 1 && f();
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:5:14: ERROR: invalid operand of type 'void' to '&&'
+
+@endtest
+
+@test("It should raise an error on assignment as an operand of logical-and expression")
+@given("stdin")
+int main() {
+    int a;
+    a = 1;
+    return a && (a = 0);
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:4:14: ERROR: invalid operand of type 'void' to '&&'
+
+@endtest

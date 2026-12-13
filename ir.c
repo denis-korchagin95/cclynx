@@ -18,6 +18,7 @@ static void ir_emit(struct ir_function * function, struct ir_instruction * instr
 static struct ir_operand * new_temporary_operand(struct ir_context * ctx, struct ir_function * function);
 static void ir_generate_condition(struct ir_context * ctx, struct ir_function * function, struct ast_node * condition, struct ir_operand * jump_label);
 static size_t ir_allocate_local_variable(struct ir_context * ctx, const struct type * type);
+static void ir_generate_logical_expression(struct ir_context * ctx, struct ir_function * function, const struct ast_node * node, enum opcode code);
 
 void ir_context_init(struct ir_context * ctx, struct memory_blob_pool * pool)
 {
@@ -346,6 +347,10 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
         case AST_NODE_KIND_VARIABLE_DECLARATION:
             break;
         case AST_NODE_KIND_BINARY_EXPRESSION:
+            if (node->content.binary_expression.operation == BINARY_OPERATION_LOGICAL_AND) {
+                ir_generate_logical_expression(ctx, function, node, OP_LOGICAL_AND);
+                break;
+            }
             {
                 struct ir_instruction * instruction = ir_create_instruction(ctx, OP_NOP);
 
@@ -682,6 +687,39 @@ void ir_generate_condition(struct ir_context * ctx, struct ir_function * functio
         instruction->op2 = jump_label;
 
         ir_emit(function, instruction);
+    }
+}
+
+static void ir_generate_logical_expression(struct ir_context * ctx, struct ir_function * function, const struct ast_node * node, enum opcode code)
+{
+    assert(ctx != NULL);
+    assert(function != NULL);
+    assert(node != NULL);
+    assert(node->kind == AST_NODE_KIND_BINARY_EXPRESSION);
+
+    do_generate_ir(ctx, function, node->content.binary_expression.lhs);
+
+    struct ir_operand * short_circuit_label = ir_create_operand(ctx, OPERAND_KIND_LABEL);
+    short_circuit_label->content.label_id = ++ctx->label_id;
+    short_circuit_label->type = &type_void;
+
+    {
+        struct ir_instruction * head = ir_create_instruction(ctx, code);
+        head->op1 = ir_last_instruction(function)->result;
+        head->op2 = short_circuit_label;
+
+        ir_emit(function, head);
+    }
+
+    do_generate_ir(ctx, function, node->content.binary_expression.rhs);
+    {
+        struct ir_instruction * tail = ir_create_instruction(ctx, code);
+        tail->op1 = ir_last_instruction(function)->result;
+        tail->op2 = short_circuit_label;
+        tail->result = new_temporary_operand(ctx, function);
+        tail->result->type = node->type;
+
+        ir_emit(function, tail);
     }
 }
 
