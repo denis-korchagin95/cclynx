@@ -140,7 +140,7 @@ void tokenizer_get_one_token(struct tokenizer_context * ctx, struct source * sou
                         token->span.position.line = span_line;
                         token->span.position.column = span_column;
                     } else {
-                        if (next_char != EOF) source_unget_char(source, next_char);
+                        source_unget_char(source, next_char);
 
                         token->kind = TOKEN_KIND_PUNCTUATOR;
                         token->span.offset = span_start;
@@ -161,7 +161,7 @@ void tokenizer_get_one_token(struct tokenizer_context * ctx, struct source * sou
                         token->span.position.line = span_line;
                         token->span.position.column = span_column;
                     } else {
-                        if (next_char != EOF) source_unget_char(source, next_char);
+                        source_unget_char(source, next_char);
 
                         token->kind = TOKEN_KIND_PUNCTUATOR;
                         token->span.offset = span_start;
@@ -182,7 +182,7 @@ void tokenizer_get_one_token(struct tokenizer_context * ctx, struct source * sou
                         token->span.position.line = span_line;
                         token->span.position.column = span_column;
                     } else {
-                        if (next_char != EOF) source_unget_char(source, next_char);
+                        source_unget_char(source, next_char);
 
                         token->kind = TOKEN_KIND_PUNCTUATOR;
                         token->span.offset = span_start;
@@ -203,9 +203,51 @@ void tokenizer_get_one_token(struct tokenizer_context * ctx, struct source * sou
                         token->span.position.line = span_line;
                         token->span.position.column = span_column;
                     } else {
-                        if (next_char != EOF) source_unget_char(source, next_char);
+                        source_unget_char(source, next_char);
 
                         token->kind = TOKEN_KIND_PUNCTUATOR;
+                        token->span.offset = span_start;
+                        token->span.length = 1;
+                        token->span.position.line = span_line;
+                        token->span.position.column = span_column;
+                    }
+                }
+                break;
+            case '&':
+                {
+                    int next_char = source_get_char(source);
+
+                    if (next_char == '&') {
+                        token->kind = TOKEN_KIND_LOGICAL_AND_PUNCTUATOR;
+                        token->span.offset = span_start;
+                        token->span.length = 2;
+                        token->span.position.line = span_line;
+                        token->span.position.column = span_column;
+                    } else {
+                        source_unget_char(source, next_char);
+
+                        token->kind = TOKEN_KIND_UNKNOWN_CHARACTER;
+                        token->span.offset = span_start;
+                        token->span.length = 1;
+                        token->span.position.line = span_line;
+                        token->span.position.column = span_column;
+                    }
+                }
+                break;
+            case '|':
+                {
+                    int next_char = source_get_char(source);
+
+                    if (next_char == '|') {
+                        token->kind = TOKEN_KIND_LOGICAL_OR_PUNCTUATOR;
+                        token->span.offset = span_start;
+                        token->span.length = 2;
+                        token->span.position.line = span_line;
+                        token->span.position.column = span_column;
+                    } else {
+                        source_unget_char(source, next_char);
+
+                        token->kind = TOKEN_KIND_UNKNOWN_CHARACTER;
                         token->span.offset = span_start;
                         token->span.length = 1;
                         token->span.position.line = span_line;
@@ -254,7 +296,7 @@ void read_number(struct tokenizer_context * ctx, struct source * source, struct 
             if (ch == 'u' || ch == 'U') {
                 token->flags |= TOKEN_FLAG_IS_UNSIGNED;
             } else {
-                if (ch != EOF) source_unget_char(source, ch);
+                source_unget_char(source, ch);
             }
             break;
         }
@@ -288,7 +330,7 @@ void read_identifier(struct tokenizer_context * ctx, struct source * source, str
         ch = source_get_char(source);
     }
     while(ch != EOF && (is_identifier_char(ch) || isdigit(ch)));
-    if (ch != EOF) source_unget_char(source, ch);
+    source_unget_char(source, ch);
 
     token->span.offset = span_start;
     token->span.length = (uint32_t)(source->cursor - span_start);
@@ -339,6 +381,10 @@ const char * token_stringify(const struct token * token)
             return "'<='";
         case TOKEN_KIND_GREATER_EQUAL_PUNCTUATOR:
             return "'>='";
+        case TOKEN_KIND_LOGICAL_AND_PUNCTUATOR:
+            return "'&&'";
+        case TOKEN_KIND_LOGICAL_OR_PUNCTUATOR:
+            return "'||'";
         default:
             return "unknown token";
     }

@@ -99,7 +99,7 @@ void source_unget_char(struct source * source, int ch)
     assert(source != NULL);
 
     if (ch == EOF) {
-        cclynx_fatal_error("FATAL ERROR: cannot unget EOF\n");
+        return;
     }
 
     assert(source->cursor > 0);

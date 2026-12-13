@@ -64,6 +64,8 @@ bool ast_is_never_negative(const struct ast_node * node)
                 case BINARY_OPERATION_GREATER_THAN_OR_EQUAL:
                 case BINARY_OPERATION_EQUALITY:
                 case BINARY_OPERATION_INEQUALITY:
+                case BINARY_OPERATION_LOGICAL_AND:
+                case BINARY_OPERATION_LOGICAL_OR:
                     return true;
                 default:
                     return false;

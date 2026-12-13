@@ -228,6 +228,8 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
                     case BINARY_OPERATION_MULTIPLY:                 op_str = "*";  break;
                     case BINARY_OPERATION_DIVIDE:                   op_str = "/";  break;
                     case BINARY_OPERATION_MODULO:                   op_str = "%";  break;
+                    case BINARY_OPERATION_LOGICAL_AND:              op_str = "&&"; break;
+                    case BINARY_OPERATION_LOGICAL_OR:               op_str = "||"; break;
                     default:
                         cclynx_fatal_error("FATAL ERROR: unknown binary operation\n");
                 }

@@ -267,6 +267,17 @@ static unsigned int simulator_compute_max_spills(struct ir_function * func)
                 simulator_free(&ctx);
                 simulator_push(&ctx);
                 break;
+            case OP_LOGICAL_AND:
+            case OP_LOGICAL_OR:
+                simulator_pop(&ctx);
+                if (ins->result == NULL) {
+                    simulator_free(&ctx);
+                    break;
+                }
+                simulator_alloc(&ctx);
+                simulator_free(&ctx);
+                simulator_push(&ctx);
+                break;
             case OP_NEG:
             case OP_LOGICAL_NOT:
                 simulator_pop(&ctx);
@@ -293,6 +304,73 @@ static unsigned int simulator_compute_max_spills(struct ir_function * func)
         }
     }
     return ctx.max_spilled_live;
+}
+
+static void op_logical_head(struct codegen_context * ctx, FILE * output, struct ir_instruction * instruction, const char * branch_mnemonic)
+{
+    assert(ctx != NULL);
+    assert(instruction != NULL);
+
+    unsigned long long int label_id = instruction->op2->content.label_id;
+
+    struct codegen_reg * op1_reg = pop_reg(ctx);
+    fprintf(output, "    %s %s, .L%llu\n", branch_mnemonic, op1_reg->name, label_id);
+    free_reg(op1_reg);
+
+    if (ctx->logical_stack_pos >= CODEGEN_LOGICAL_STACK_SIZE) {
+        cclynx_fatal_error("FATAL ERROR: logical expression nesting is too deep for target arm64 generator\n");
+    }
+
+    struct codegen_logical_snapshot * snapshot = &ctx->logical_stack[ctx->logical_stack_pos++];
+    snapshot->label_id = label_id;
+    snapshot->reg_stack_pos = ctx->reg_stack_pos;
+    memcpy(snapshot->reg_stack, ctx->reg_stack, sizeof(snapshot->reg_stack));
+}
+
+static void op_logical_tail(struct codegen_context * ctx, FILE * output, struct ir_instruction * instruction, int short_circuit_value)
+{
+    assert(ctx != NULL);
+    assert(instruction != NULL);
+    assert(ctx->logical_stack_pos > 0);
+
+    unsigned long long int label_id = instruction->op2->content.label_id;
+    struct codegen_logical_snapshot * snapshot = &ctx->logical_stack[--ctx->logical_stack_pos];
+
+    assert(snapshot->label_id == label_id);
+
+    struct codegen_reg * op1_reg = pop_reg(ctx);
+    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER);
+    fprintf(output, "    cmp %s, #0\n", op1_reg->name);
+    fprintf(output, "    cset %s, ne\n", result_reg->name);
+    free_reg(op1_reg);
+    fprintf(output, "    b .L%llu_end\n", label_id);
+
+    fprintf(output, ".L%llu:\n", label_id);
+
+    assert(ctx->reg_stack_pos == snapshot->reg_stack_pos);
+
+    for (unsigned int k = 0; k < ctx->reg_stack_pos; ++k) {
+        const struct codegen_stack_entry * before = &snapshot->reg_stack[k];
+        const struct codegen_stack_entry * after = &ctx->reg_stack[k];
+
+        if (before->kind == CODEGEN_STACK_ENTRY_SPILLED) {
+            assert(after->kind == CODEGEN_STACK_ENTRY_SPILLED);
+            continue;
+        }
+
+        if (after->kind == CODEGEN_STACK_ENTRY_REAL) {
+            assert(after->content.reg == before->content.reg);
+            continue;
+        }
+
+        size_t offset = ctx->current_func_locals_size + after->content.spill_slot * 4;
+        fprintf(output, "    str %s, [sp, #%zu]\n", before->content.reg->name, offset);
+    }
+
+    fprintf(output, "    mov %s, #%d\n", result_reg->name, short_circuit_value);
+    fprintf(output, ".L%llu_end:\n", label_id);
+
+    push_reg(ctx, result_reg);
 }
 
 void codegen_context_init(struct codegen_context * ctx)
@@ -333,6 +411,7 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                     ctx->current_func_max_spills = simulator_compute_max_spills(func);
                     ctx->current_func_locals_size = align_up(instruction->result->content.function.local_vars_size, 4);
                     memset(ctx->spill_slot_used, 0, sizeof(ctx->spill_slot_used));
+                    ctx->logical_stack_pos = 0;
                     size_t frame_size = align_up(ctx->current_func_locals_size + ctx->current_func_max_spills * 4, 16);
                     fprintf(file, ".global _%s\n", instruction->result->content.function.identifier->name);
                     fprintf(file, "_%s:\n", instruction->result->content.function.identifier->name);
@@ -580,6 +659,20 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                         fprintf(file, "    %s %s, %s\n", type_is_unsigned(to) ? "uxtb" : "sxtb", reg->name, reg->name);
                     }
                     push_reg(ctx, reg);
+                }
+                break;
+            case OP_LOGICAL_AND:
+                if (instruction->result == NULL) {
+                    op_logical_head(ctx, file, instruction, "cbz");
+                } else {
+                    op_logical_tail(ctx, file, instruction, 0);
+                }
+                break;
+            case OP_LOGICAL_OR:
+                if (instruction->result == NULL) {
+                    op_logical_head(ctx, file, instruction, "cbnz");
+                } else {
+                    op_logical_tail(ctx, file, instruction, 1);
                 }
                 break;
             case OP_LOGICAL_NOT:

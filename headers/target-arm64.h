@@ -6,6 +6,7 @@
 #define CODEGEN_REG_COUNT (7)
 #define CODEGEN_REG_STACK_SIZE (16)
 #define CODEGEN_BUF_SIZE (1024)
+#define CODEGEN_LOGICAL_STACK_SIZE (16)
 struct ir_program;
 
 enum codegen_reg_kind
@@ -35,6 +36,13 @@ struct codegen_stack_entry
     } content;
 };
 
+struct codegen_logical_snapshot
+{
+    unsigned long long int label_id;
+    unsigned int reg_stack_pos;
+    struct codegen_stack_entry reg_stack[CODEGEN_REG_STACK_SIZE];
+};
+
 struct codegen_context
 {
     struct codegen_reg regs[CODEGEN_REG_COUNT];
@@ -43,6 +51,8 @@ struct codegen_context
     unsigned int current_func_max_spills;
     size_t current_func_locals_size;
     unsigned char spill_slot_used[CODEGEN_REG_STACK_SIZE];
+    struct codegen_logical_snapshot logical_stack[CODEGEN_LOGICAL_STACK_SIZE];
+    unsigned int logical_stack_pos;
     FILE * output;
     char buf[CODEGEN_BUF_SIZE];
 };

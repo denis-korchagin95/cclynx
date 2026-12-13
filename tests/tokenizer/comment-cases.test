@@ -67,3 +67,11 @@ FATAL ERROR: unterminated comment
 
 @endtest
 
+@test("It should raise an error on unterminated multi-line comment ending with a star")
+@given("stdin")
+/* *
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: unterminated comment
+
+@endtest

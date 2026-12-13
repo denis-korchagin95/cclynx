@@ -440,3 +440,369 @@ OP_RETURN t1
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate IR code for a logical-and expression")
+@given("stdin")
+int main() {
+    return 1 && 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_LOGICAL_AND t0, ".L1"
+OP_CONST 0, t1
+OP_LOGICAL_AND t1, ".L1", t2
+OP_RETURN t2
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for a left-associative logical-and chain")
+@given("stdin")
+int foo(int a, int b, int c) {
+    return a && b && c;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_STORE_PARAM "c", 2
+OP_LOAD a, t0
+OP_LOGICAL_AND t0, ".L1"
+OP_LOAD b, t1
+OP_LOGICAL_AND t1, ".L1", t2
+OP_LOGICAL_AND t2, ".L2"
+OP_LOAD c, t3
+OP_LOGICAL_AND t3, ".L2", t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for a right-nested logical-and expression")
+@given("stdin")
+int foo(int a, int b, int c) {
+    return a && (b && c);
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_STORE_PARAM "c", 2
+OP_LOAD a, t0
+OP_LOGICAL_AND t0, ".L1"
+OP_LOAD b, t1
+OP_LOGICAL_AND t1, ".L2"
+OP_LOAD c, t2
+OP_LOGICAL_AND t2, ".L2", t3
+OP_LOGICAL_AND t3, ".L1", t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for a logical-and expression with comparison operands")
+@given("stdin")
+int foo(int a, int b) {
+    return a > 0 && b != a + 1;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_LOAD a, t0
+OP_CONST 0, t1
+OP_GT t0, t1, t2
+OP_LOGICAL_AND t2, ".L1"
+OP_LOAD b, t3
+OP_LOAD a, t4
+OP_CONST 1, t5
+OP_ADD t4, t5, t6
+OP_NE t3, t6, t7
+OP_LOGICAL_AND t7, ".L1", t8
+OP_RETURN t8
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for a logical-and expression used in arithmetic")
+@given("stdin")
+int foo(int a, int b) {
+    return (a && b) + 10;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_LOAD a, t0
+OP_LOGICAL_AND t0, ".L1"
+OP_LOAD b, t1
+OP_LOGICAL_AND t1, ".L1", t2
+OP_CONST 10, t3
+OP_ADD t2, t3, t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for a logical-and expression with char operands")
+@given("stdin")
+int foo(char c, int x) {
+    return c && x;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "c", 0
+OP_STORE_PARAM "x", 1
+OP_LOAD c, t0
+OP_CAST t0, t1
+OP_LOGICAL_AND t1, ".L1"
+OP_LOAD x, t2
+OP_LOGICAL_AND t2, ".L1", t3
+OP_RETURN t3
+OP_FUNC_END
+
+@endtest
+
+@test("It should evaluate a function call in the right operand of a logical-and expression after the short-circuit check")
+@given("stdin")
+int bar(int x) {
+    return x + 1;
+}
+int foo(int a) {
+    return a && bar(a);
+}
+@whenRun("./bin/cclynx", args="--emit-ir --no-warnings /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "bar"
+OP_STORE_PARAM "x", 0
+OP_LOAD x, t0
+OP_CONST 1, t1
+OP_ADD t0, t1, t2
+OP_RETURN t2
+OP_FUNC_END
+
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_LOAD a, t0
+OP_LOGICAL_AND t0, ".L1"
+OP_LOAD a, t1
+OP_ARG t1, 0
+OP_CALL "bar", t2
+OP_LOGICAL_AND t2, ".L1", t3
+OP_RETURN t3
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for a logical-or expression")
+@given("stdin")
+int main() {
+    return 0 || 1;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 0, t0
+OP_LOGICAL_OR t0, ".L1"
+OP_CONST 1, t1
+OP_LOGICAL_OR t1, ".L1", t2
+OP_RETURN t2
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for a left-associative logical-or chain")
+@given("stdin")
+int foo(int a, int b, int c) {
+    return a || b || c;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_STORE_PARAM "c", 2
+OP_LOAD a, t0
+OP_LOGICAL_OR t0, ".L1"
+OP_LOAD b, t1
+OP_LOGICAL_OR t1, ".L1", t2
+OP_LOGICAL_OR t2, ".L2"
+OP_LOAD c, t3
+OP_LOGICAL_OR t3, ".L2", t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for a right-nested logical-or expression")
+@given("stdin")
+int foo(int a, int b, int c) {
+    return a || (b || c);
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_STORE_PARAM "c", 2
+OP_LOAD a, t0
+OP_LOGICAL_OR t0, ".L1"
+OP_LOAD b, t1
+OP_LOGICAL_OR t1, ".L2"
+OP_LOAD c, t2
+OP_LOGICAL_OR t2, ".L2", t3
+OP_LOGICAL_OR t3, ".L1", t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for a logical-or expression with comparison operands")
+@given("stdin")
+int foo(int a, int b) {
+    return a > 0 || b != a + 1;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_LOAD a, t0
+OP_CONST 0, t1
+OP_GT t0, t1, t2
+OP_LOGICAL_OR t2, ".L1"
+OP_LOAD b, t3
+OP_LOAD a, t4
+OP_CONST 1, t5
+OP_ADD t4, t5, t6
+OP_NE t3, t6, t7
+OP_LOGICAL_OR t7, ".L1", t8
+OP_RETURN t8
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for a logical-or expression used in arithmetic")
+@given("stdin")
+int foo(int a, int b) {
+    return (a || b) + 10;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_LOAD a, t0
+OP_LOGICAL_OR t0, ".L1"
+OP_LOAD b, t1
+OP_LOGICAL_OR t1, ".L1", t2
+OP_CONST 10, t3
+OP_ADD t2, t3, t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for a logical-or expression with char operands")
+@given("stdin")
+int foo(char c, int x) {
+    return c || x;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "c", 0
+OP_STORE_PARAM "x", 1
+OP_LOAD c, t0
+OP_CAST t0, t1
+OP_LOGICAL_OR t1, ".L1"
+OP_LOAD x, t2
+OP_LOGICAL_OR t2, ".L1", t3
+OP_RETURN t3
+OP_FUNC_END
+
+@endtest
+
+@test("It should evaluate a function call in the right operand of a logical-or expression after the short-circuit check")
+@given("stdin")
+int bar(int x) {
+    return x + 1;
+}
+int foo(int a) {
+    return a || bar(a);
+}
+@whenRun("./bin/cclynx", args="--emit-ir --no-warnings /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "bar"
+OP_STORE_PARAM "x", 0
+OP_LOAD x, t0
+OP_CONST 1, t1
+OP_ADD t0, t1, t2
+OP_RETURN t2
+OP_FUNC_END
+
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_LOAD a, t0
+OP_LOGICAL_OR t0, ".L1"
+OP_LOAD a, t1
+OP_ARG t1, 0
+OP_CALL "bar", t2
+OP_LOGICAL_OR t2, ".L1", t3
+OP_RETURN t3
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for logical-or with a logical-and right operand")
+@given("stdin")
+int foo(int a, int b, int c) {
+    return a || b && c;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_STORE_PARAM "c", 2
+OP_LOAD a, t0
+OP_LOGICAL_OR t0, ".L1"
+OP_LOAD b, t1
+OP_LOGICAL_AND t1, ".L2"
+OP_LOAD c, t2
+OP_LOGICAL_AND t2, ".L2", t3
+OP_LOGICAL_OR t3, ".L1", t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for logical-or with a logical-and left operand")
+@given("stdin")
+int foo(int a, int b, int c) {
+    return a && b || c;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_STORE_PARAM "c", 2
+OP_LOAD a, t0
+OP_LOGICAL_AND t0, ".L1"
+OP_LOAD b, t1
+OP_LOGICAL_AND t1, ".L1", t2
+OP_LOGICAL_OR t2, ".L2"
+OP_LOAD c, t3
+OP_LOGICAL_OR t3, ".L2", t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest

@@ -237,3 +237,23 @@ unsigned int foo(unsigned int x, int y) {
 @expectOutput("stderr")
 
 @endtest
+
+@test("It should not warn about sign-conversion when returning a logical-and as 'unsigned int'")
+@given("stdin")
+unsigned int foo(int x, int y) {
+    return x && y;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about sign-conversion when returning a logical-or as 'unsigned int'")
+@given("stdin")
+unsigned int foo(int x, int y) {
+    return x || y;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest

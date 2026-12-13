@@ -377,3 +377,83 @@ OP_RETURN t10
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate IR code for while loop with logical-and condition")
+@given("stdin")
+int foo(int a, int b) {
+    while (a > 0 && b > 0) {
+        a = a - 1;
+        b = b - 2;
+    }
+    return a;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_LABEL ".L1"
+OP_LOAD a, t0
+OP_CONST 0, t1
+OP_GT t0, t1, t2
+OP_LOGICAL_AND t2, ".L3"
+OP_LOAD b, t3
+OP_CONST 0, t4
+OP_GT t3, t4, t5
+OP_LOGICAL_AND t5, ".L3", t6
+OP_JUMP_IF_FALSE t6, ".L2"
+OP_LOAD a, t7
+OP_CONST 1, t8
+OP_SUB t7, t8, t9
+OP_STORE a, t9
+OP_LOAD b, t10
+OP_CONST 2, t11
+OP_SUB t10, t11, t12
+OP_STORE b, t12
+OP_JUMP ".L1"
+OP_LABEL ".L2"
+OP_LOAD a, t13
+OP_RETURN t13
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for while loop with logical-or condition")
+@given("stdin")
+int foo(int a, int b) {
+    while (a > 0 || b > 0) {
+        a = a - 1;
+        b = b - 2;
+    }
+    return a;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "foo"
+OP_STORE_PARAM "a", 0
+OP_STORE_PARAM "b", 1
+OP_LABEL ".L1"
+OP_LOAD a, t0
+OP_CONST 0, t1
+OP_GT t0, t1, t2
+OP_LOGICAL_OR t2, ".L3"
+OP_LOAD b, t3
+OP_CONST 0, t4
+OP_GT t3, t4, t5
+OP_LOGICAL_OR t5, ".L3", t6
+OP_JUMP_IF_FALSE t6, ".L2"
+OP_LOAD a, t7
+OP_CONST 1, t8
+OP_SUB t7, t8, t9
+OP_STORE a, t9
+OP_LOAD b, t10
+OP_CONST 2, t11
+OP_SUB t10, t11, t12
+OP_STORE b, t12
+OP_JUMP ".L1"
+OP_LABEL ".L2"
+OP_LOAD a, t13
+OP_RETURN t13
+OP_FUNC_END
+
+@endtest
