@@ -396,3 +396,122 @@ _main:
     ret
 
 @endtest
+
+@test("It should save a live 'long' register around a call")
+@given("stdin")
+int f() {
+    return 1;
+}
+
+int main() {
+    long big;
+    int small;
+    big = 65536;
+    big = big * 65536;
+    small = 3;
+    return (int)((small + big + f()) / 65536);
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _f
+_f:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    mov w9, #1
+    mov w0, w9
+    ldp x29, x30, [sp], #16
+    ret
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    movz x9, #0x0
+    movk x9, #0x1, lsl #16
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    movz x10, #0x0
+    movk x10, #0x1, lsl #16
+    mul x11, x9, x10
+    str x11, [sp, #0]
+    mov w9, #3
+    str w9, [sp, #8]
+    ldr w9, [sp, #8]
+    sxtw x9, w9
+    ldr x10, [sp, #0]
+    add x11, x9, x10
+    sub sp, sp, #16
+    str x11, [sp, #0]
+    bl _f
+    ldr x11, [sp, #0]
+    add sp, sp, #16
+    mov w9, w0
+    sxtw x9, w9
+    add x10, x11, x9
+    movz x9, #0x0
+    movk x9, #0x1, lsl #16
+    sdiv x11, x10, x9
+    mov w0, w11
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should align a saved 'long' register after a saved 'int' register around a call")
+@given("stdin")
+int f() {
+    return 1;
+}
+
+int main() {
+    int a;
+    long b;
+    a = 2;
+    b = 3;
+    return a + (int)(b + f());
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _f
+_f:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    mov w9, #1
+    mov w0, w9
+    ldp x29, x30, [sp], #16
+    ret
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #2
+    str w9, [sp, #0]
+    mov x9, #3
+    str x9, [sp, #8]
+    ldr w9, [sp, #0]
+    ldr x10, [sp, #8]
+    sub sp, sp, #16
+    str w9, [sp, #0]
+    str x10, [sp, #8]
+    bl _f
+    ldr w9, [sp, #0]
+    ldr x10, [sp, #8]
+    add sp, sp, #16
+    mov w11, w0
+    sxtw x11, w11
+    add x12, x10, x11
+    add w10, w9, w12
+    mov w0, w10
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest

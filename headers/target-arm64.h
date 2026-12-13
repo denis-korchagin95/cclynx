@@ -58,7 +58,9 @@ struct codegen_context
     struct codegen_stack_entry reg_stack[CODEGEN_REG_STACK_SIZE];
     unsigned int reg_stack_pos;
     unsigned int current_func_max_spills;
-    size_t current_func_locals_size;
+    size_t current_func_spill_base;
+    size_t current_func_spill_slot_size;
+    size_t current_func_frame_size;
     unsigned char spill_slot_used[CODEGEN_REG_STACK_SIZE];
     struct codegen_logical_snapshot logical_stack[CODEGEN_LOGICAL_STACK_SIZE];
     unsigned int logical_stack_pos;

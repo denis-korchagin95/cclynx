@@ -171,15 +171,6 @@ static void push_reg(struct codegen_context * ctx, struct codegen_reg * reg)
     entry->content.reg = reg;
 }
 
-static void check_spillable(const struct codegen_stack_entry * entry)
-{
-    assert(entry != NULL);
-
-    if (entry->width != CODEGEN_REG_WIDTH_32) {
-        cclynx_fatal_error("FATAL ERROR: spilling 64-bit values is not supported yet\n");
-    }
-}
-
 static unsigned int alloc_spill_slot(struct codegen_context * ctx)
 {
     assert(ctx != NULL);
@@ -191,6 +182,14 @@ static unsigned int alloc_spill_slot(struct codegen_context * ctx)
         }
     }
     cclynx_fatal_error("FATAL ERROR: out of spill slots\n");
+}
+
+static size_t spill_slot_offset(const struct codegen_context * ctx, unsigned int slot)
+{
+    assert(ctx != NULL);
+    assert(slot < ctx->current_func_max_spills);
+
+    return ctx->current_func_spill_base + slot * ctx->current_func_spill_slot_size;
 }
 
 static void free_spill_slot(struct codegen_context * ctx, unsigned int slot)
@@ -263,10 +262,8 @@ static struct codegen_reg * alloc_reg(struct codegen_context * ctx, enum codegen
         if (victim->kind != kind) {
             continue;
         }
-        check_spillable(entry);
         unsigned int slot = alloc_spill_slot(ctx);
-        size_t offset = ctx->current_func_locals_size + slot * 4;
-        fprintf(ctx->output, "    str %s, [sp, #%zu]\n", victim->name, offset);
+        fprintf(ctx->output, "    str %s, [sp, #%zu]\n", victim->name, spill_slot_offset(ctx, slot));
         entry->kind = CODEGEN_STACK_ENTRY_SPILLED;
         entry->content.spill_slot = slot;
         return resize_reg(ctx, victim, width);
@@ -292,8 +289,7 @@ static struct codegen_reg * pop_reg(struct codegen_context * ctx)
     enum codegen_reg_width width = entry->width;
     --ctx->reg_stack_pos;
     struct codegen_reg * reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, width);
-    size_t offset = ctx->current_func_locals_size + slot * 4;
-    fprintf(ctx->output, "    ldr %s, [sp, #%zu]\n", reg->name, offset);
+    fprintf(ctx->output, "    ldr %s, [sp, #%zu]\n", reg->name, spill_slot_offset(ctx, slot));
     free_spill_slot(ctx, slot);
     return reg;
 }
@@ -350,6 +346,24 @@ static void simulator_pop(struct simulator_context * ctx)
         ctx->stack_spilled_count--;
         simulator_alloc(ctx);
     }
+}
+
+static size_t spill_slot_size_of(const struct ir_function * func)
+{
+    assert(func != NULL);
+
+    for (size_t i = 0; i < func->instruction_count; ++i) {
+        const struct ir_instruction * instruction = func->instructions[i];
+        const struct ir_operand * operands[] = { instruction->op1, instruction->op2, instruction->result };
+
+        for (size_t k = 0; k < sizeof(operands) / sizeof(operands[0]); ++k) {
+            if (operands[k] != NULL && operands[k]->kind == OPERAND_KIND_TEMPORARY && reg_width_of(operands[k]->type) == CODEGEN_REG_WIDTH_64) {
+                return 8;
+            }
+        }
+    }
+
+    return 4;
 }
 
 static unsigned int simulator_compute_max_spills(struct ir_function * func)
@@ -470,9 +484,7 @@ static void op_logical_tail(struct codegen_context * ctx, FILE * output, struct 
             continue;
         }
 
-        check_spillable(before);
-        size_t offset = ctx->current_func_locals_size + after->content.spill_slot * 4;
-        fprintf(output, "    str %s, [sp, #%zu]\n", before->content.reg->name, offset);
+        fprintf(output, "    str %s, [sp, #%zu]\n", before->content.reg->name, spill_slot_offset(ctx, after->content.spill_slot));
     }
 
     fprintf(output, "    mov %s, #%d\n", result_reg->name, short_circuit_value);
@@ -604,16 +616,17 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
             case OP_FUNC:
                 {
                     ctx->current_func_max_spills = simulator_compute_max_spills(func);
-                    ctx->current_func_locals_size = align_up(instruction->result->content.function.local_vars_size, 4);
+                    ctx->current_func_spill_slot_size = spill_slot_size_of(func);
+                    ctx->current_func_spill_base = align_up(instruction->result->content.function.local_vars_size, ctx->current_func_spill_slot_size);
+                    ctx->current_func_frame_size = align_up(ctx->current_func_spill_base + ctx->current_func_max_spills * ctx->current_func_spill_slot_size, 16);
                     memset(ctx->spill_slot_used, 0, sizeof(ctx->spill_slot_used));
                     ctx->logical_stack_pos = 0;
-                    size_t frame_size = align_up(ctx->current_func_locals_size + ctx->current_func_max_spills * 4, 16);
                     fprintf(file, ".global _%s\n", instruction->result->content.function.identifier->name);
                     fprintf(file, "_%s:\n", instruction->result->content.function.identifier->name);
                     fprintf(file, "    stp x29, x30, [sp, -16]!\n");
                     fprintf(file, "    mov x29, sp\n");
-                    if (frame_size > 0) {
-                        fprintf(file, "    sub sp, sp, #%zu\n", frame_size);
+                    if (ctx->current_func_frame_size > 0) {
+                        fprintf(file, "    sub sp, sp, #%zu\n", ctx->current_func_frame_size);
                     }
                 }
                 break;
@@ -750,10 +763,8 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                         free_reg(result_reg);
                     }
 
-                    size_t locals = align_up(instruction->result->content.function.local_vars_size, 4);
-                    size_t frame_size = align_up(locals + ctx->current_func_max_spills * 4, 16);
-                    if (frame_size > 0) {
-                        fprintf(file, "    add sp, sp, #%zu\n", frame_size);
+                    if (ctx->current_func_frame_size > 0) {
+                        fprintf(file, "    add sp, sp, #%zu\n", ctx->current_func_frame_size);
                     }
                     fprintf(file, "    ldp x29, x30, [sp], #16\n");
                     fprintf(file, "    ret\n");
@@ -780,39 +791,37 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                         free_reg(arg_reg);
                     }
 
-                    size_t saved_real_count = 0;
+                    size_t save_offsets[CODEGEN_REG_STACK_SIZE];
+                    size_t save_size = 0;
                     for (size_t j = 0; j < ctx->reg_stack_pos; ++j) {
-                        if (ctx->reg_stack[j].kind == CODEGEN_STACK_ENTRY_REAL) {
-                            saved_real_count++;
+                        const struct codegen_stack_entry * entry = &ctx->reg_stack[j];
+                        if (entry->kind != CODEGEN_STACK_ENTRY_REAL) {
+                            continue;
                         }
+                        size_t entry_size = entry->width == CODEGEN_REG_WIDTH_64 ? 8 : 4;
+                        save_offsets[j] = align_up(save_size, entry_size);
+                        save_size = save_offsets[j] + entry_size;
                     }
-                    size_t spill_memory_size = align_up(saved_real_count * 4, 16);
+                    size_t save_area_size = align_up(save_size, 16);
 
-                    if (saved_real_count > 0) {
-                        fprintf(file, "    sub sp, sp, #%zu\n", spill_memory_size);
-                        size_t k = 0;
+                    if (save_area_size > 0) {
+                        fprintf(file, "    sub sp, sp, #%zu\n", save_area_size);
                         for (size_t j = 0; j < ctx->reg_stack_pos; ++j) {
-                            if (ctx->reg_stack[j].kind != CODEGEN_STACK_ENTRY_REAL) {
-                                continue;
+                            if (ctx->reg_stack[j].kind == CODEGEN_STACK_ENTRY_REAL) {
+                                fprintf(file, "    str %s, [sp, #%zu]\n", ctx->reg_stack[j].content.reg->name, save_offsets[j]);
                             }
-                            check_spillable(&ctx->reg_stack[j]);
-                            fprintf(file, "    str %s, [sp, #%zu]\n", ctx->reg_stack[j].content.reg->name, k * 4);
-                            k++;
                         }
                     }
 
                     fprintf(file, "    bl _%s\n", instruction->op1->content.function.identifier->name);
 
-                    if (saved_real_count > 0) {
-                        size_t k = 0;
+                    if (save_area_size > 0) {
                         for (size_t j = 0; j < ctx->reg_stack_pos; ++j) {
-                            if (ctx->reg_stack[j].kind != CODEGEN_STACK_ENTRY_REAL) {
-                                continue;
+                            if (ctx->reg_stack[j].kind == CODEGEN_STACK_ENTRY_REAL) {
+                                fprintf(file, "    ldr %s, [sp, #%zu]\n", ctx->reg_stack[j].content.reg->name, save_offsets[j]);
                             }
-                            fprintf(file, "    ldr %s, [sp, #%zu]\n", ctx->reg_stack[j].content.reg->name, k * 4);
-                            k++;
                         }
-                        fprintf(file, "    add sp, sp, #%zu\n", spill_memory_size);
+                        fprintf(file, "    add sp, sp, #%zu\n", save_area_size);
                     }
 
                     const struct type * result_type = instruction->result->type;

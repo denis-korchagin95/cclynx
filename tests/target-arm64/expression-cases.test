@@ -1440,3 +1440,166 @@ _main:
     ret
 
 @endtest
+
+@test("It should spill 'long' values to 8-byte slots")
+@given("stdin")
+int main() {
+    long a;
+    a = 65536;
+    a = a * 65536;
+    return (int)((a + 1) + ((a + 2) + ((a + 3) + ((a + 4) + ((a + 5) + ((a + 6) + ((a + 7) + (a + 8))))))) - a * 8);
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #32
+    movz x9, #0x0
+    movk x9, #0x1, lsl #16
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    movz x10, #0x0
+    movk x10, #0x1, lsl #16
+    mul x11, x9, x10
+    str x11, [sp, #0]
+    ldr x9, [sp, #0]
+    mov x10, #1
+    add x11, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #2
+    add x12, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #3
+    add x13, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #4
+    add x14, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #5
+    add x15, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #6
+    str x11, [sp, #8]
+    add x11, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #7
+    str x12, [sp, #16]
+    add x12, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #8
+    str x13, [sp, #24]
+    add x13, x9, x10
+    add x9, x12, x13
+    add x10, x11, x9
+    add x9, x15, x10
+    add x10, x14, x9
+    ldr x9, [sp, #24]
+    add x11, x9, x10
+    ldr x9, [sp, #16]
+    add x10, x9, x11
+    ldr x9, [sp, #8]
+    add x11, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #8
+    mul x12, x9, x10
+    sub x9, x11, x12
+    mov w0, w9
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should store a spilled 'long' value on the short-circuit path of logical-and")
+@given("stdin")
+int main() {
+    long a;
+    a = 65536;
+    a = a * 65536;
+    return (int)((a + 1) + ((a + 2) + ((a + 3) + ((a + 4) + ((a + 5) + ((a + 6) + ((a + 7) + (a && (a + 8 > a)))))))) - a * 7 - 28);
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #32
+    movz x9, #0x0
+    movk x9, #0x1, lsl #16
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    movz x10, #0x0
+    movk x10, #0x1, lsl #16
+    mul x11, x9, x10
+    str x11, [sp, #0]
+    ldr x9, [sp, #0]
+    mov x10, #1
+    add x11, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #2
+    add x12, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #3
+    add x13, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #4
+    add x14, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #5
+    add x15, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #6
+    str x11, [sp, #8]
+    add x11, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #7
+    str x12, [sp, #16]
+    add x12, x9, x10
+    ldr x9, [sp, #0]
+    cbz x9, .L1
+    ldr x9, [sp, #0]
+    mov x10, #8
+    str x13, [sp, #24]
+    add x13, x9, x10
+    ldr x9, [sp, #0]
+    cmp x13, x9
+    cset w10, gt
+    cmp w10, #0
+    cset w9, ne
+    b .L1_end
+.L1:
+    str x13, [sp, #24]
+    mov w9, #0
+.L1_end:
+    sxtw x9, w9
+    add x10, x12, x9
+    add x9, x11, x10
+    add x10, x15, x9
+    add x9, x14, x10
+    ldr x10, [sp, #24]
+    add x11, x10, x9
+    ldr x9, [sp, #16]
+    add x10, x9, x11
+    ldr x9, [sp, #8]
+    add x11, x9, x10
+    ldr x9, [sp, #0]
+    mov x10, #7
+    mul x12, x9, x10
+    sub x9, x11, x12
+    mov x10, #28
+    sub x11, x9, x10
+    mov w0, w11
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
