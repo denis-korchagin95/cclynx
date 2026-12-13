@@ -35,6 +35,7 @@ struct scope * scope_pop(const struct scope * scope)
 void scope_add_symbol(struct scope * scope, struct symbol * symbol, struct memory_blob_pool * pool)
 {
     assert(scope != NULL);
+    assert(symbol != NULL);
     assert(pool != NULL);
 
     struct symbol_list * new_element = memory_blob_pool_alloc(pool, sizeof(struct symbol_list));
@@ -46,6 +47,7 @@ void scope_add_symbol(struct scope * scope, struct symbol * symbol, struct memor
 struct symbol * scope_find_symbol(const struct scope * scope, const struct identifier * identifier, enum symbol_kind symbol_kind)
 {
     assert(scope != NULL);
+    assert(identifier != NULL);
 
     const struct symbol_list * it = scope->symbols;
 

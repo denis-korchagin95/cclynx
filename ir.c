@@ -594,6 +594,7 @@ void ir_generate_condition(struct ir_context * ctx, struct ir_function * functio
     assert(ctx != NULL);
     assert(function != NULL);
     assert(condition != NULL);
+    assert(jump_label != NULL);
 
     struct ir_operand * op1 = NULL, * op2 = NULL;
 

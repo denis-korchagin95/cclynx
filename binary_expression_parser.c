@@ -99,6 +99,8 @@ static struct ast_node * parse_logical_operand(struct parser_context * ctx, cons
 
 static const struct op_entry * match_operator(const struct token * token, enum binary_expression_precedence min_precedence)
 {
+    assert(token != NULL);
+
     for (int i = 0; i < num_ops; ++i) {
         const struct op_entry * entry = &ops[i];
         if (

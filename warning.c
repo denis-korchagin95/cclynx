@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <string.h>
 
 #include "warning.h"
@@ -36,6 +37,8 @@ static const char * category_names[WARNING_CATEGORY_COUNT] = {
 
 void warning_init_default(struct warning_flags * flags)
 {
+    assert(flags != NULL);
+
     for (int i = 0; i < WARNING_COUNT; ++i) {
         flags->enabled[i] = true;
     }
@@ -44,6 +47,8 @@ void warning_init_default(struct warning_flags * flags)
 
 void warning_enable_all(struct warning_flags * flags)
 {
+    assert(flags != NULL);
+
     for (int i = 0; i < WARNING_COUNT; ++i) {
         flags->enabled[i] = true;
     }
@@ -51,6 +56,8 @@ void warning_enable_all(struct warning_flags * flags)
 
 void warning_disable_all(struct warning_flags * flags)
 {
+    assert(flags != NULL);
+
     for (int i = 0; i < WARNING_COUNT; ++i) {
         flags->enabled[i] = false;
     }
@@ -58,6 +65,8 @@ void warning_disable_all(struct warning_flags * flags)
 
 void warning_apply_tolerant(struct warning_flags * flags)
 {
+    assert(flags != NULL);
+
     for (int i = 0; i < WARNING_COUNT; ++i) {
         if (
             warning_table[i].category == WARNING_CATEGORY_SIGNEDNESS
@@ -70,6 +79,9 @@ void warning_apply_tolerant(struct warning_flags * flags)
 
 bool warning_disable_by_name(struct warning_flags * flags, const char * name)
 {
+    assert(flags != NULL);
+    assert(name != NULL);
+
     for (int i = 0; i < WARNING_COUNT; ++i) {
         if (strcmp(warning_table[i].name, name) == 0) {
             flags->enabled[i] = false;
@@ -93,5 +105,7 @@ bool warning_disable_by_name(struct warning_flags * flags, const char * name)
 
 bool warning_is_enabled(const struct warning_flags * flags, enum warning_code code)
 {
+    assert(flags != NULL);
+
     return flags->enabled[code];
 }

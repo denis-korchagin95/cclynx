@@ -393,6 +393,7 @@ const char * token_stringify(const struct token * token)
 void skip_single_line_comment(struct tokenizer_context * ctx, struct source * source)
 {
     assert(ctx != NULL);
+    assert(source != NULL);
     (void)ctx;
     int ch;
     do {
@@ -403,6 +404,7 @@ void skip_single_line_comment(struct tokenizer_context * ctx, struct source * so
 void skip_multi_line_comment(struct tokenizer_context * ctx, struct source * source)
 {
     assert(ctx != NULL);
+    assert(source != NULL);
     (void)ctx;
     for (;;) {
         int ch = source_get_char(source);

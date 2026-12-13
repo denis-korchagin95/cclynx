@@ -69,6 +69,8 @@ void error_list_print(const struct error_list * list)
 
 _Noreturn void cclynx_fatal_error(const char * fmt, ...)
 {
+    assert(fmt != NULL);
+
     va_list args;
     va_start(args, fmt);
     vfprintf(stderr, fmt, args);

@@ -79,6 +79,7 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
 {
     assert(ast != NULL);
     assert(file != NULL);
+    assert(ancestors_info != NULL);
 
     const unsigned int is_top = (ancestors_info[depth] & 1) > 0;
 

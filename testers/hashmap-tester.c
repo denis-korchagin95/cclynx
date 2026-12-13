@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -14,6 +15,9 @@ static int map_count = 0;
 
 static void process_command(const char * line, struct memory_blob_pool * pool)
 {
+    assert(line != NULL);
+    assert(pool != NULL);
+
     char cmd[64] = {0};
     sscanf(line, "%63s", cmd);
 

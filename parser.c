@@ -114,6 +114,10 @@ static void parser_report_warning_at(struct parser_context * ctx, enum warning_c
 
 static struct ast_node * parser_create_cast(struct parser_context * ctx, struct ast_node * node, struct type * target_type)
 {
+    assert(ctx != NULL);
+    assert(node != NULL);
+    assert(target_type != NULL);
+
     struct ast_node * cast = ast_create_node(ctx->pool, AST_NODE_KIND_CAST_EXPRESSION, target_type);
     cast->content.node = node;
     return cast;
@@ -1198,6 +1202,8 @@ void parser_init_context(struct parser_context * ctx, struct token * tokens, str
     assert(ctx != NULL);
     assert(tokens != NULL);
     assert(pool != NULL);
+    assert(file_scope != NULL);
+    assert(source_filename != NULL);
 
     memset(ctx, 0, sizeof(struct parser_context));
     ctx->pool = pool;

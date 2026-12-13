@@ -77,6 +77,8 @@ static void push_reg(struct codegen_context * ctx, struct codegen_reg * reg)
 
 static unsigned int alloc_spill_slot(struct codegen_context * ctx)
 {
+    assert(ctx != NULL);
+
     for (unsigned int i = 0; i < ctx->current_func_max_spills; ++i) {
         if (!ctx->spill_slot_used[i]) {
             ctx->spill_slot_used[i] = 1;
@@ -88,6 +90,7 @@ static unsigned int alloc_spill_slot(struct codegen_context * ctx)
 
 static void free_spill_slot(struct codegen_context * ctx, unsigned int slot)
 {
+    assert(ctx != NULL);
     assert(slot < ctx->current_func_max_spills);
     assert(ctx->spill_slot_used[slot]);
     ctx->spill_slot_used[slot] = 0;
@@ -313,7 +316,9 @@ static unsigned int simulator_compute_max_spills(struct ir_function * func)
 static void op_logical_head(struct codegen_context * ctx, FILE * output, struct ir_instruction * instruction, const char * branch_mnemonic)
 {
     assert(ctx != NULL);
+    assert(output != NULL);
     assert(instruction != NULL);
+    assert(branch_mnemonic != NULL);
 
     unsigned long long int label_id = instruction->op2->content.label_id;
 
@@ -334,6 +339,7 @@ static void op_logical_head(struct codegen_context * ctx, FILE * output, struct 
 static void op_logical_tail(struct codegen_context * ctx, FILE * output, struct ir_instruction * instruction, int short_circuit_value)
 {
     assert(ctx != NULL);
+    assert(output != NULL);
     assert(instruction != NULL);
     assert(ctx->logical_stack_pos > 0);
 

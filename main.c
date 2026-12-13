@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -136,6 +137,8 @@ cleanup:
 
 void parse_options(const int argc, const char * argv[])
 {
+    assert(argv != NULL);
+
     for(int i = 1; i < argc; ++i) {
         const char * arg = argv[i];
 
@@ -213,6 +216,9 @@ void parse_options(const int argc, const char * argv[])
 
 void show_usage(const char * program_name, FILE * output)
 {
+    assert(program_name != NULL);
+    assert(output != NULL);
+
     fprintf(output, "Usage: %s [options] path\n\n\n", program_name);
     fprintf(output, "OPTIONS\n");
     fprintf(output, "\t--help\n\t    Show this message.\n\n");
