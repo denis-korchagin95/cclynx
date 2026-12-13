@@ -492,3 +492,52 @@ OP_RETURN t9
 OP_FUNC_END
 
 @endtest
+
+@test("It should compare 'long' operands in relational expression")
+@given("stdin")
+int main() {
+    long a;
+    long b;
+    a = 1;
+    b = 2;
+    return a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_STORE a, t0
+OP_CONST 2, t1
+OP_STORE b, t1
+OP_LOAD a, t2
+OP_LOAD b, t3
+OP_LT t2, t3, t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
+
+@test("It should convert 'int' to 'long' before equality comparison")
+@given("stdin")
+int main() {
+    long a;
+    int b;
+    a = 1;
+    b = 1;
+    return a == b;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_STORE a, t0
+OP_CONST 1, t1
+OP_STORE b, t1
+OP_LOAD a, t2
+OP_LOAD b, t3
+OP_CAST t3, t4
+OP_EQ t2, t4, t5
+OP_RETURN t5
+OP_FUNC_END
+
+@endtest

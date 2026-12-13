@@ -88,6 +88,22 @@ static int supports_64bit_operands(enum opcode code)
         case OP_DIV:
         case OP_MOD:
         case OP_NEG:
+        case OP_LT:
+        case OP_GT:
+        case OP_LTE:
+        case OP_GTE:
+        case OP_EQ:
+        case OP_NE:
+        case OP_JUMP_IF_FALSE:
+        case OP_JUMP_IF_LT:
+        case OP_JUMP_IF_GT:
+        case OP_JUMP_IF_LTE:
+        case OP_JUMP_IF_GTE:
+        case OP_JUMP_IF_EQ:
+        case OP_JUMP_IF_NE:
+        case OP_LOGICAL_NOT:
+        case OP_LOGICAL_AND:
+        case OP_LOGICAL_OR:
             return 1;
         default:
             return 0;

@@ -532,10 +532,12 @@ _main:
 
 @test("It should reject 64-bit operands in operations not supported yet")
 @given("stdin")
+long id(long a) {
+    return a;
+}
+
 int main() {
-    long a;
-    a = 1;
-    return a < 1;
+    return (int)id(1);
 }
 @whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
 @expectOutput("stderr")

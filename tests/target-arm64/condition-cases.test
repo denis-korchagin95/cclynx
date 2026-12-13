@@ -620,3 +620,339 @@ _foo:
     ret
 
 @endtest
+
+@test("It should compare 'long' operands with signed condition")
+@given("stdin")
+int main() {
+    long a;
+    long b;
+    a = 1;
+    b = 2;
+    return a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    mov x9, #2
+    str x9, [sp, #8]
+    ldr x9, [sp, #0]
+    ldr x10, [sp, #8]
+    cmp x9, x10
+    cset w11, lt
+    mov w0, w11
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should compare 'unsigned long' operands with unsigned condition")
+@given("stdin")
+int main() {
+    unsigned long a;
+    unsigned long b;
+    a = 1u;
+    b = 2u;
+    return a >= b;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    mov x9, #2
+    str x9, [sp, #8]
+    ldr x9, [sp, #0]
+    ldr x10, [sp, #8]
+    cmp x9, x10
+    cset w11, hs
+    mov w0, w11
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should jump on signed comparison of 'long' operands")
+@given("stdin")
+int main() {
+    long a;
+    long b;
+    a = 1;
+    b = 2;
+    if (a > b) {
+        return 1;
+    }
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    mov x9, #2
+    str x9, [sp, #8]
+    ldr x9, [sp, #0]
+    ldr x10, [sp, #8]
+    cmp x9, x10
+    b.le .L1
+    mov w9, #1
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.L1:
+    mov w9, #0
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should jump on unsigned comparison of 'unsigned long' operands")
+@given("stdin")
+int main() {
+    unsigned long a;
+    unsigned long b;
+    a = 1u;
+    b = 2u;
+    if (a <= b) {
+        return 1;
+    }
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    mov x9, #2
+    str x9, [sp, #8]
+    ldr x9, [sp, #0]
+    ldr x10, [sp, #8]
+    cmp x9, x10
+    b.hi .L1
+    mov w9, #1
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.L1:
+    mov w9, #0
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should compare 'long' with sign-extended 'int'")
+@given("stdin")
+int main() {
+    long a;
+    int b;
+    a = 1;
+    b = 1;
+    return a == b;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    mov w9, #1
+    str w9, [sp, #8]
+    ldr x9, [sp, #0]
+    ldr w10, [sp, #8]
+    sxtw x10, w10
+    cmp x9, x10
+    cset w11, eq
+    mov w0, w11
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should test 'long' condition with 64-bit cbz")
+@given("stdin")
+int main() {
+    long a;
+    a = 1;
+    if (a) {
+        return 1;
+    }
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    cbz x9, .L1
+    mov w9, #1
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.L1:
+    mov w9, #0
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should compare 'long' with zero in logical negation")
+@given("stdin")
+int main() {
+    long a;
+    a = 1;
+    return !a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    cmp x9, #0
+    cset w10, eq
+    mov w0, w10
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should test 'long' operands of logical-and with 64-bit registers")
+@given("stdin")
+int main() {
+    long a;
+    long b;
+    a = 1;
+    b = 2;
+    return a && b;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    mov x9, #2
+    str x9, [sp, #8]
+    ldr x9, [sp, #0]
+    cbz x9, .L1
+    ldr x9, [sp, #8]
+    cmp x9, #0
+    cset w10, ne
+    b .L1_end
+.L1:
+    mov w10, #0
+.L1_end:
+    mov w0, w10
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should test 'long' operands of logical-or with 64-bit registers")
+@given("stdin")
+int main() {
+    long a;
+    long b;
+    a = 0;
+    b = 2;
+    return a || b;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #0
+    str x9, [sp, #0]
+    mov x9, #2
+    str x9, [sp, #8]
+    ldr x9, [sp, #0]
+    cbnz x9, .L1
+    ldr x9, [sp, #8]
+    cmp x9, #0
+    cset w10, ne
+    b .L1_end
+.L1:
+    mov w10, #1
+.L1_end:
+    mov w0, w10
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
