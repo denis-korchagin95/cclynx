@@ -1,3 +1,4 @@
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -10,11 +11,11 @@ int main(int argc, char * argv[])
         return 1;
     }
 
-    int expected = (int) strtol(argv[1], NULL, 10);
-    int actual = _main();
+    uint32_t expected = (uint32_t) strtoll(argv[1], NULL, 10);
+    uint32_t actual = (uint32_t) _main();
 
     if (actual != expected) {
-        fprintf(stderr, "expected %d, got %d\n", expected, actual);
+        fprintf(stderr, "expected %s, got %d (unsigned %u)\n", argv[1], (int) (int32_t) actual, (unsigned int) actual);
         return 1;
     }
 

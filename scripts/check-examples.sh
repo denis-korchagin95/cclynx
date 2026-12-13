@@ -7,10 +7,14 @@ AS="aarch64-linux-gnu-as"
 GCC="aarch64-linux-gnu-gcc"
 QEMU="qemu-aarch64"
 QEMU_FLAGS="-L /usr/aarch64-linux-gnu"
-DEFAULT_WRAPPER="./scripts/int_wrapper.c"
+WRAPPER="./scripts/main_wrapper.c"
+RUN_TIMEOUT="${RUN_TIMEOUT:-10}"
 TMPDIR=$(mktemp -d)
 
 trap "rm -rf $TMPDIR" EXIT
+
+# no core dumps from crashing examples
+ulimit -c 0
 
 passed=0
 failed=0
@@ -28,23 +32,13 @@ for src in ./examples/*.c; do
 
     expected=$(echo "$header" | sed 's|// expected return: *||')
 
-    # parse optional "// wrapper: <path>" from second line
-    wrapper_line=$(sed -n '2p' "$src")
-    if echo "$wrapper_line" | grep -q "// wrapper:"; then
-        wrapper=$(echo "$wrapper_line" | sed 's|// wrapper: *||')
-        skip_lines=2
-    else
-        wrapper="$DEFAULT_WRAPPER"
-        skip_lines=1
-    fi
-
     asm_file="$TMPDIR/${filename%.c}.s"
     obj_file="$TMPDIR/${filename%.c}.o"
     bin_file="$TMPDIR/${filename%.c}"
 
-    # step 1: compile with cclynx (strip comment lines first)
+    # step 1: compile with cclynx (strip the header line first)
     stripped_file="$TMPDIR/${filename}"
-    tail -n +$((skip_lines + 1)) "$src" > "$stripped_file"
+    tail -n +2 "$src" > "$stripped_file"
     if ! $CCLYNX "$stripped_file" > "$asm_file" 2> "$TMPDIR/cclynx_stderr.txt"; then
         echo "ERROR: $filename — cclynx compilation failed: $(cat "$TMPDIR/cclynx_stderr.txt")"
         errors=$((errors + 1))
@@ -58,43 +52,28 @@ for src in ./examples/*.c; do
         continue
     fi
 
-    # step 3: link and run
-    if [ "$wrapper" = "$DEFAULT_WRAPPER" ]; then
-        # default wrapper: check via exit code
-        if ! $GCC -static -o "$bin_file" "$wrapper" "$obj_file" 2>&1; then
-            echo "ERROR: $filename — linking failed"
-            errors=$((errors + 1))
-            continue
-        fi
+    # step 3: link with the wrapper, run, and compare all 32 bits of the result
+    if ! $GCC -static -o "$bin_file" "$WRAPPER" "$obj_file" 2>&1; then
+        echo "ERROR: $filename — linking failed"
+        errors=$((errors + 1))
+        continue
+    fi
 
-        set +e
-        $QEMU $QEMU_FLAGS "$bin_file" 2>/dev/null
-        actual=$?
-        set -e
+    set +e
+    timeout -k 2 "$RUN_TIMEOUT" $QEMU $QEMU_FLAGS "$bin_file" "$expected" 2>"$TMPDIR/stderr.txt"
+    status=$?
+    set -e
 
-        if [ "$actual" -eq "$expected" ]; then
-            echo "PASS: $filename (expected $expected, got $actual)"
-            passed=$((passed + 1))
-        else
-            echo "FAIL: $filename (expected $expected, got $actual)"
-            failed=$((failed + 1))
-        fi
+    if [ "$status" -eq 0 ]; then
+        echo "PASS: $filename (expected $expected)"
+        passed=$((passed + 1))
+    elif [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+        echo "FAIL: $filename — timed out after ${RUN_TIMEOUT}s"
+        failed=$((failed + 1))
     else
-        # custom wrapper: pass expected as argument, check via exit code + stderr
-        if ! $GCC -static -o "$bin_file" "$wrapper" "$obj_file" 2>&1; then
-            echo "ERROR: $filename — linking failed"
-            errors=$((errors + 1))
-            continue
-        fi
-
-        if $QEMU $QEMU_FLAGS "$bin_file" "$expected" 2>"$TMPDIR/stderr.txt"; then
-            echo "PASS: $filename (expected $expected)"
-            passed=$((passed + 1))
-        else
-            stderr_output=$(cat "$TMPDIR/stderr.txt")
-            echo "FAIL: $filename — $stderr_output"
-            failed=$((failed + 1))
-        fi
+        stderr_output=$(cat "$TMPDIR/stderr.txt")
+        echo "FAIL: $filename — ${stderr_output:-crashed}"
+        failed=$((failed + 1))
     fi
 done
 

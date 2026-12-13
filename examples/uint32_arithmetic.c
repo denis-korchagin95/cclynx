@@ -1,5 +1,4 @@
 // expected return: 1000
-// wrapper: ./scripts/uint32_wrapper.c
 unsigned int main() {
     unsigned a;
     unsigned b;

@@ -1,5 +1,4 @@
 // expected return: 11
-// wrapper: ./scripts/uint32_wrapper.c
 unsigned int main() {
     unsigned int result;
     result = 0u;

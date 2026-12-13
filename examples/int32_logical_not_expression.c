@@ -1,5 +1,4 @@
 // expected return: 11
-// wrapper: ./scripts/int32_wrapper.c
 int main(void) {
     int x;
     int result;
