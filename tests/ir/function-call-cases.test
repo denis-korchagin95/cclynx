@@ -35,7 +35,7 @@ int main() {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "identity"
-OP_STORE_PARAM "a", 0
+OP_STORE_PARAM a, 0
 OP_LOAD a, t0
 OP_RETURN t0
 OP_FUNC_END
@@ -61,8 +61,8 @@ int main() {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "add"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
 OP_LOAD a, t0
 OP_LOAD b, t1
 OP_ADD t0, t1, t2
@@ -92,9 +92,9 @@ int main() {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
-OP_STORE_PARAM "c", 2
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
+OP_STORE_PARAM c, 2
 OP_LOAD a, t0
 OP_LOAD b, t1
 OP_ADD t0, t1, t2
@@ -154,8 +154,8 @@ int main() {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "f"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
 OP_LOAD a, t0
 OP_LOAD b, t1
 OP_ADD t0, t1, t2

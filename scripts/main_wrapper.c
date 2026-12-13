@@ -15,7 +15,7 @@ int main(int argc, char * argv[])
     uint32_t actual = (uint32_t) _main();
 
     if (actual != expected) {
-        fprintf(stderr, "expected %s, got %d (unsigned %u)\n", argv[1], (int) (int32_t) actual, (unsigned int) actual);
+        fprintf(stderr, "got %d (unsigned %u)", (int) (int32_t) actual, (unsigned int) actual);
         return 1;
     }
 

@@ -339,63 +339,6 @@ static unsigned int simulator_compute_max_spills(struct ir_function * func)
     for (size_t i = 0; i < func->instruction_count; ++i) {
         struct ir_instruction * ins = func->instructions[i];
         switch (ins->code) {
-            case OP_FUNC:
-            case OP_FUNC_END:
-                break;
-            case OP_LABEL:
-            case OP_JUMP:
-            case OP_NOP:
-            case OP_STORE_PARAM:
-            case OP_ARG:
-                break;
-            case OP_CONST:
-            case OP_LOAD:
-                simulator_alloc(&ctx);
-                simulator_push(&ctx);
-                break;
-            case OP_STORE:
-            case OP_JUMP_IF_FALSE:
-                simulator_pop(&ctx);
-                simulator_free(&ctx);
-                break;
-            case OP_JUMP_IF_EQ:
-            case OP_JUMP_IF_NE:
-            case OP_JUMP_IF_LT:
-            case OP_JUMP_IF_GT:
-            case OP_JUMP_IF_LTE:
-            case OP_JUMP_IF_GTE:
-                simulator_pop(&ctx);
-                simulator_pop(&ctx);
-                simulator_free(&ctx);
-                simulator_free(&ctx);
-                break;
-            case OP_ADD:
-            case OP_SUB:
-            case OP_MUL:
-            case OP_DIV:
-            case OP_LT:
-            case OP_GT:
-            case OP_LTE:
-            case OP_GTE:
-            case OP_EQ:
-            case OP_NE:
-                simulator_pop(&ctx);
-                simulator_pop(&ctx);
-                simulator_alloc(&ctx);
-                simulator_free(&ctx);
-                simulator_free(&ctx);
-                simulator_push(&ctx);
-                break;
-            case OP_MOD:
-                simulator_pop(&ctx);
-                simulator_pop(&ctx);
-                simulator_alloc(&ctx);
-                simulator_alloc(&ctx);
-                simulator_free(&ctx);
-                simulator_free(&ctx);
-                simulator_free(&ctx);
-                simulator_push(&ctx);
-                break;
             case OP_LOGICAL_AND:
             case OP_LOGICAL_OR:
                 simulator_pop(&ctx);
@@ -405,17 +348,6 @@ static unsigned int simulator_compute_max_spills(struct ir_function * func)
                 }
                 simulator_alloc(&ctx);
                 simulator_free(&ctx);
-                simulator_push(&ctx);
-                break;
-            case OP_NEG:
-            case OP_LOGICAL_NOT:
-                simulator_pop(&ctx);
-                simulator_alloc(&ctx);
-                simulator_free(&ctx);
-                simulator_push(&ctx);
-                break;
-            case OP_CAST:
-                simulator_pop(&ctx);
                 simulator_push(&ctx);
                 break;
             case OP_RETURN:
@@ -433,6 +365,22 @@ static unsigned int simulator_compute_max_spills(struct ir_function * func)
                 simulator_push(&ctx);
                 break;
             default:
+                {
+                    const struct ir_opcode_info * info = ir_opcode_info(ins->code);
+                    assert(info->pushes <= info->pops + info->temps);
+                    for (unsigned int k = 0; k < info->pops; ++k) {
+                        simulator_pop(&ctx);
+                    }
+                    for (unsigned int k = 0; k < info->temps; ++k) {
+                        simulator_alloc(&ctx);
+                    }
+                    for (unsigned int k = 0; k < info->pops + info->temps - info->pushes; ++k) {
+                        simulator_free(&ctx);
+                    }
+                    for (unsigned int k = 0; k < info->pushes; ++k) {
+                        simulator_push(&ctx);
+                    }
+                }
                 break;
         }
     }
@@ -511,6 +459,89 @@ static void op_logical_tail(struct codegen_context * ctx, FILE * output, struct 
     push_reg(ctx, result_reg);
 }
 
+struct arm64_opcode_info
+{
+    const char * signed_name;
+    const char * unsigned_name;
+};
+
+static const struct arm64_opcode_info arm64_opcodes[OP_COUNT] = {
+    [OP_ADD]         = { "add",  "add"  },
+    [OP_SUB]         = { "sub",  "sub"  },
+    [OP_MUL]         = { "mul",  "mul"  },
+    [OP_DIV]         = { "sdiv", "udiv" },
+    [OP_LT]          = { "lt",   "lo"   },
+    [OP_GT]          = { "gt",   "hi"   },
+    [OP_LTE]         = { "le",   "ls"   },
+    [OP_GTE]         = { "ge",   "hs"   },
+    [OP_EQ]          = { "eq",   "eq"   },
+    [OP_NE]          = { "ne",   "ne"   },
+    [OP_JUMP_IF_LT]  = { "lt",   "lo"   },
+    [OP_JUMP_IF_GT]  = { "gt",   "hi"   },
+    [OP_JUMP_IF_LTE] = { "le",   "ls"   },
+    [OP_JUMP_IF_GTE] = { "ge",   "hs"   },
+    [OP_JUMP_IF_EQ]  = { "eq",   "eq"   },
+    [OP_JUMP_IF_NE]  = { "ne",   "ne"   },
+};
+
+static const char * arm64_opcode_name(enum opcode code, const struct type * type)
+{
+    assert(type != NULL);
+
+    if ((unsigned int) code >= OP_COUNT || arm64_opcodes[code].signed_name == NULL) {
+        cclynx_fatal_error("FATAL ERROR: no ARM64 mnemonic for IR opcode %s\n", ir_opcode_info(code)->name);
+    }
+
+    const struct arm64_opcode_info * info = &arm64_opcodes[code];
+    return type_is_unsigned(type) ? info->unsigned_name : info->signed_name;
+}
+
+static void emit_binary(struct codegen_context * ctx, FILE * output, const struct ir_instruction * instruction)
+{
+    assert(ctx != NULL);
+    assert(output != NULL);
+    assert(instruction != NULL);
+
+    const struct type * result_type = instruction->result->type;
+    struct codegen_reg * op2_reg = pop_reg(ctx);
+    struct codegen_reg * op1_reg = pop_reg(ctx);
+    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, reg_width_of(result_type));
+    fprintf(output, "    %s %s, %s, %s\n", arm64_opcode_name(instruction->code, result_type), result_reg->name, op1_reg->name, op2_reg->name);
+    free_reg(op1_reg);
+    free_reg(op2_reg);
+    push_reg(ctx, result_reg);
+}
+
+static void emit_compare_set(struct codegen_context * ctx, FILE * output, const struct ir_instruction * instruction)
+{
+    assert(ctx != NULL);
+    assert(output != NULL);
+    assert(instruction != NULL);
+
+    struct codegen_reg * op2_reg = pop_reg(ctx);
+    struct codegen_reg * op1_reg = pop_reg(ctx);
+    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, reg_width_of(instruction->result->type));
+    fprintf(output, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
+    fprintf(output, "    cset %s, %s\n", result_reg->name, arm64_opcode_name(instruction->code, instruction->op1->type));
+    free_reg(op1_reg);
+    free_reg(op2_reg);
+    push_reg(ctx, result_reg);
+}
+
+static void emit_compare_jump(struct codegen_context * ctx, FILE * output, const struct ir_instruction * instruction)
+{
+    assert(ctx != NULL);
+    assert(output != NULL);
+    assert(instruction != NULL);
+
+    struct codegen_reg * op2_reg = pop_reg(ctx);
+    struct codegen_reg * op1_reg = pop_reg(ctx);
+    fprintf(output, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
+    fprintf(output, "    b.%s .L%llu\n", arm64_opcode_name(instruction->code, instruction->op1->type), instruction->result->content.label_id);
+    free_reg(op1_reg);
+    free_reg(op2_reg);
+}
+
 void codegen_context_init(struct codegen_context * ctx)
 {
     assert(ctx != NULL);
@@ -584,150 +615,20 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                 }
                 break;
             case OP_JUMP_IF_EQ:
-                {
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    fprintf(file, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-                    fprintf(file, "    b.eq .L%llu\n", instruction->result->content.label_id);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                }
-                break;
             case OP_JUMP_IF_NE:
-                {
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    fprintf(file, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-                    fprintf(file, "    b.ne .L%llu\n", instruction->result->content.label_id);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                }
-                break;
             case OP_JUMP_IF_LT:
-                {
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    const char * cond = type_is_unsigned(instruction->op1->type) ? "b.lo" : "b.lt";
-                    fprintf(file, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-                    fprintf(file, "    %s .L%llu\n", cond, instruction->result->content.label_id);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                }
-                break;
             case OP_JUMP_IF_GT:
-                {
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    const char * cond = type_is_unsigned(instruction->op1->type) ? "b.hi" : "b.gt";
-                    fprintf(file, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-                    fprintf(file, "    %s .L%llu\n", cond, instruction->result->content.label_id);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                }
-                break;
             case OP_JUMP_IF_LTE:
-                {
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    const char * cond = type_is_unsigned(instruction->op1->type) ? "b.ls" : "b.le";
-                    fprintf(file, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-                    fprintf(file, "    %s .L%llu\n", cond, instruction->result->content.label_id);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                }
-                break;
             case OP_JUMP_IF_GTE:
-                {
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    const char * cond = type_is_unsigned(instruction->op1->type) ? "b.hs" : "b.ge";
-                    fprintf(file, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-                    fprintf(file, "    %s .L%llu\n", cond, instruction->result->content.label_id);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                }
+                emit_compare_jump(ctx, file, instruction);
                 break;
             case OP_GT:
-                {
-                    enum codegen_reg_width result_width = reg_width_of(instruction->result->type);
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, result_width);
-                    const char * cond = type_is_unsigned(instruction->op1->type) ? "hi" : "gt";
-                    fprintf(file, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-                    fprintf(file, "    cset %s, %s\n", result_reg->name, cond);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                    push_reg(ctx, result_reg);
-                }
-                break;
             case OP_LT:
-                {
-                    enum codegen_reg_width result_width = reg_width_of(instruction->result->type);
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, result_width);
-                    const char * cond = type_is_unsigned(instruction->op1->type) ? "lo" : "lt";
-                    fprintf(file, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-                    fprintf(file, "    cset %s, %s\n", result_reg->name, cond);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                    push_reg(ctx, result_reg);
-                }
-                break;
             case OP_LTE:
-                {
-                    enum codegen_reg_width result_width = reg_width_of(instruction->result->type);
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, result_width);
-                    const char * cond = type_is_unsigned(instruction->op1->type) ? "ls" : "le";
-                    fprintf(file, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-                    fprintf(file, "    cset %s, %s\n", result_reg->name, cond);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                    push_reg(ctx, result_reg);
-                }
-                break;
             case OP_GTE:
-                {
-                    enum codegen_reg_width result_width = reg_width_of(instruction->result->type);
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, result_width);
-                    const char * cond = type_is_unsigned(instruction->op1->type) ? "hs" : "ge";
-                    fprintf(file, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-                    fprintf(file, "    cset %s, %s\n", result_reg->name, cond);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                    push_reg(ctx, result_reg);
-                }
-                break;
             case OP_EQ:
-                {
-                    enum codegen_reg_width result_width = reg_width_of(instruction->result->type);
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, result_width);
-                    fprintf(file, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-                    fprintf(file, "    cset %s, eq\n", result_reg->name);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                    push_reg(ctx, result_reg);
-                }
-                break;
             case OP_NE:
-                {
-                    enum codegen_reg_width result_width = reg_width_of(instruction->result->type);
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, result_width);
-                    fprintf(file, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-                    fprintf(file, "    cset %s, ne\n", result_reg->name);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                    push_reg(ctx, result_reg);
-                }
+                emit_compare_set(ctx, file, instruction);
                 break;
             case OP_LOAD:
                 op_load(ctx, file, instruction->op1);
@@ -735,30 +636,11 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
             case OP_CONST:
                 op_const(ctx, file, instruction->op1);
                 break;
+            case OP_ADD:
+            case OP_SUB:
             case OP_MUL:
-                {
-                    enum codegen_reg_width result_width = reg_width_of(instruction->result->type);
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, result_width);
-                    fprintf(file, "    mul %s, %s, %s\n", result_reg->name, op1_reg->name, op2_reg->name);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                    push_reg(ctx, result_reg);
-                }
-                break;
             case OP_DIV:
-                {
-                    enum codegen_reg_width result_width = reg_width_of(instruction->result->type);
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, result_width);
-                    const char * op = type_is_unsigned(instruction->result->type) ? "udiv" : "sdiv";
-                    fprintf(file, "    %s %s, %s, %s\n", op, result_reg->name, op1_reg->name, op2_reg->name);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
-                    push_reg(ctx, result_reg);
-                }
+                emit_binary(ctx, file, instruction);
                 break;
             case OP_MOD:
                 {
@@ -773,18 +655,6 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                     free_reg(op1_reg);
                     free_reg(op2_reg);
                     free_reg(quotient_reg);
-                    push_reg(ctx, result_reg);
-                }
-                break;
-            case OP_SUB:
-                {
-                    enum codegen_reg_width result_width = reg_width_of(instruction->result->type);
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, result_width);
-                    fprintf(file, "    sub %s, %s, %s\n", result_reg->name, op1_reg->name, op2_reg->name);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
                     push_reg(ctx, result_reg);
                 }
                 break;
@@ -847,18 +717,6 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                     fprintf(file, "    cmp %s, #0\n", op1_reg->name);
                     fprintf(file, "    cset %s, eq\n", result_reg->name);
                     free_reg(op1_reg);
-                    push_reg(ctx, result_reg);
-                }
-                break;
-            case OP_ADD:
-                {
-                    enum codegen_reg_width result_width = reg_width_of(instruction->result->type);
-                    struct codegen_reg * op2_reg = pop_reg(ctx);
-                    struct codegen_reg * op1_reg = pop_reg(ctx);
-                    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, result_width);
-                    fprintf(file, "    add %s, %s, %s\n", result_reg->name, op1_reg->name, op2_reg->name);
-                    free_reg(op1_reg);
-                    free_reg(op2_reg);
                     push_reg(ctx, result_reg);
                 }
                 break;

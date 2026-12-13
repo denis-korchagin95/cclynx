@@ -20,6 +20,53 @@ static void ir_generate_condition(struct ir_context * ctx, struct ir_function * 
 static size_t ir_allocate_local_variable(struct ir_context * ctx, const struct type * type);
 static void ir_generate_logical_expression(struct ir_context * ctx, struct ir_function * function, const struct ast_node * node, enum opcode code);
 
+static const struct ir_opcode_info ir_opcodes[OP_COUNT] = {
+    [OP_NOP]           = { "OP_NOP",           0,                              0, 0, 0 },
+    [OP_CONST]         = { "OP_CONST",         IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 1, 1 },
+    [OP_FUNC]          = { "OP_FUNC",          IR_PRINT_RESULT,                0, 0, 0 },
+    [OP_FUNC_END]      = { "OP_FUNC_END",      0,                              0, 0, 0 },
+    [OP_LOAD]          = { "OP_LOAD",          IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 1, 1 },
+    [OP_STORE]         = { "OP_STORE",         IR_PRINT_OP1 | IR_PRINT_OP2,    1, 0, 0 },
+    [OP_RETURN]        = { "OP_RETURN",        IR_PRINT_OP1,                   0, 0, 0 },
+    [OP_LT]            = { "OP_LT",            IR_PRINT_ALL,                   2, 1, 1 },
+    [OP_GT]            = { "OP_GT",            IR_PRINT_ALL,                   2, 1, 1 },
+    [OP_LTE]           = { "OP_LTE",           IR_PRINT_ALL,                   2, 1, 1 },
+    [OP_GTE]           = { "OP_GTE",           IR_PRINT_ALL,                   2, 1, 1 },
+    [OP_EQ]            = { "OP_EQ",            IR_PRINT_ALL,                   2, 1, 1 },
+    [OP_NE]            = { "OP_NE",            IR_PRINT_ALL,                   2, 1, 1 },
+    [OP_JUMP]          = { "OP_JUMP",          IR_PRINT_OP1,                   0, 0, 0 },
+    [OP_JUMP_IF_FALSE] = { "OP_JUMP_IF_FALSE", IR_PRINT_OP1 | IR_PRINT_OP2,    1, 0, 0 },
+    [OP_JUMP_IF_LT]    = { "OP_JUMP_IF_LT",    IR_PRINT_ALL,                   2, 0, 0 },
+    [OP_JUMP_IF_GT]    = { "OP_JUMP_IF_GT",    IR_PRINT_ALL,                   2, 0, 0 },
+    [OP_JUMP_IF_LTE]   = { "OP_JUMP_IF_LTE",   IR_PRINT_ALL,                   2, 0, 0 },
+    [OP_JUMP_IF_GTE]   = { "OP_JUMP_IF_GTE",   IR_PRINT_ALL,                   2, 0, 0 },
+    [OP_JUMP_IF_NE]    = { "OP_JUMP_IF_NE",    IR_PRINT_ALL,                   2, 0, 0 },
+    [OP_JUMP_IF_EQ]    = { "OP_JUMP_IF_EQ",    IR_PRINT_ALL,                   2, 0, 0 },
+    [OP_LABEL]         = { "OP_LABEL",         IR_PRINT_OP1,                   0, 0, 0 },
+    [OP_ADD]           = { "OP_ADD",           IR_PRINT_ALL,                   2, 1, 1 },
+    [OP_MUL]           = { "OP_MUL",           IR_PRINT_ALL,                   2, 1, 1 },
+    [OP_DIV]           = { "OP_DIV",           IR_PRINT_ALL,                   2, 1, 1 },
+    [OP_MOD]           = { "OP_MOD",           IR_PRINT_ALL,                   2, 2, 1 },
+    [OP_SUB]           = { "OP_SUB",           IR_PRINT_ALL,                   2, 1, 1 },
+    [OP_NEG]           = { "OP_NEG",           IR_PRINT_OP1 | IR_PRINT_RESULT, 1, 1, 1 },
+    [OP_LOGICAL_NOT]   = { "OP_LOGICAL_NOT",   IR_PRINT_OP1 | IR_PRINT_RESULT, 1, 1, 1 },
+    [OP_LOGICAL_AND]   = { "OP_LOGICAL_AND",   IR_PRINT_ALL,                   0, 0, 0 },
+    [OP_LOGICAL_OR]    = { "OP_LOGICAL_OR",    IR_PRINT_ALL,                   0, 0, 0 },
+    [OP_CAST]          = { "OP_CAST",          IR_PRINT_OP1 | IR_PRINT_RESULT, 1, 0, 1 },
+    [OP_CALL]          = { "OP_CALL",          IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 0, 0 },
+    [OP_ARG]           = { "OP_ARG",           IR_PRINT_OP1 | IR_PRINT_OP2,    0, 0, 0 },
+    [OP_STORE_PARAM]   = { "OP_STORE_PARAM",   IR_PRINT_OP1 | IR_PRINT_OP2,    0, 0, 0 },
+};
+
+const struct ir_opcode_info * ir_opcode_info(enum opcode code)
+{
+    if ((unsigned int) code >= OP_COUNT || ir_opcodes[code].name == NULL) {
+        cclynx_fatal_error("FATAL ERROR: unknown IR opcode %d\n", (int) code);
+    }
+
+    return &ir_opcodes[code];
+}
+
 void ir_context_init(struct ir_context * ctx, struct memory_blob_pool * pool)
 {
     assert(ctx != NULL);

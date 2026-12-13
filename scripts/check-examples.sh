@@ -65,14 +65,14 @@ for src in ./examples/*.c; do
     set -e
 
     if [ "$status" -eq 0 ]; then
-        echo "PASS: $filename (expected $expected)"
+        echo "PASS (expected $expected): $filename"
         passed=$((passed + 1))
     elif [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
-        echo "FAIL: $filename — timed out after ${RUN_TIMEOUT}s"
+        echo "FAIL (expected $expected, timed out after ${RUN_TIMEOUT}s): $filename"
         failed=$((failed + 1))
     else
         stderr_output=$(cat "$TMPDIR/stderr.txt")
-        echo "FAIL: $filename — ${stderr_output:-crashed}"
+        echo "FAIL (expected $expected, ${stderr_output:-crashed}): $filename"
         failed=$((failed + 1))
     fi
 done

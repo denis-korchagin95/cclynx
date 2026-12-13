@@ -390,8 +390,8 @@ int foo(int a, int b) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
 OP_LABEL ".L1"
 OP_LOAD a, t0
 OP_CONST 0, t1
@@ -430,8 +430,8 @@ int foo(int a, int b) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
 OP_LABEL ".L1"
 OP_LOAD a, t0
 OP_CONST 0, t1

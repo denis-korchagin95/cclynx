@@ -76,6 +76,21 @@ enum opcode
     OP_CALL,
     OP_ARG,
     OP_STORE_PARAM,
+    OP_COUNT,
+};
+
+#define IR_PRINT_OP1    (1 << 0)
+#define IR_PRINT_OP2    (1 << 1)
+#define IR_PRINT_RESULT (1 << 2)
+#define IR_PRINT_ALL    (IR_PRINT_OP1 | IR_PRINT_OP2 | IR_PRINT_RESULT)
+
+struct ir_opcode_info
+{
+    const char * name;
+    unsigned int print;
+    unsigned int pops;
+    unsigned int temps;
+    unsigned int pushes;
 };
 
 struct ir_instruction
@@ -118,5 +133,6 @@ void ir_context_init(struct ir_context * ctx, struct memory_blob_pool * pool);
 void ir_program_init(struct ir_program * program);
 void ir_program_free(struct ir_program * program);
 void ir_program_generate(struct ir_context * ctx, struct ir_program * program, const struct ast_node * ast);
+const struct ir_opcode_info * ir_opcode_info(enum opcode code);
 
 #endif /* CCLYNX_IR_H */

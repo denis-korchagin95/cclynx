@@ -466,9 +466,9 @@ int foo(int a, int b, int c) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
-OP_STORE_PARAM "c", 2
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
+OP_STORE_PARAM c, 2
 OP_LOAD a, t0
 OP_LOGICAL_AND t0, ".L1"
 OP_LOAD b, t1
@@ -489,9 +489,9 @@ int foo(int a, int b, int c) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
-OP_STORE_PARAM "c", 2
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
+OP_STORE_PARAM c, 2
 OP_LOAD a, t0
 OP_LOGICAL_AND t0, ".L1"
 OP_LOAD b, t1
@@ -512,8 +512,8 @@ int foo(int a, int b) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
 OP_LOAD a, t0
 OP_CONST 0, t1
 OP_GT t0, t1, t2
@@ -537,8 +537,8 @@ int foo(int a, int b) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
 OP_LOAD a, t0
 OP_LOGICAL_AND t0, ".L1"
 OP_LOAD b, t1
@@ -558,8 +558,8 @@ int foo(char c, int x) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "c", 0
-OP_STORE_PARAM "x", 1
+OP_STORE_PARAM c, 0
+OP_STORE_PARAM x, 1
 OP_LOAD c, t0
 OP_CAST t0, t1
 OP_LOGICAL_AND t1, ".L1"
@@ -581,7 +581,7 @@ int foo(int a) {
 @whenRun("./bin/cclynx", args="--emit-ir --no-warnings /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "bar"
-OP_STORE_PARAM "x", 0
+OP_STORE_PARAM x, 0
 OP_LOAD x, t0
 OP_CONST 1, t1
 OP_ADD t0, t1, t2
@@ -589,7 +589,7 @@ OP_RETURN t2
 OP_FUNC_END
 
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
+OP_STORE_PARAM a, 0
 OP_LOAD a, t0
 OP_LOGICAL_AND t0, ".L1"
 OP_LOAD a, t1
@@ -626,9 +626,9 @@ int foo(int a, int b, int c) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
-OP_STORE_PARAM "c", 2
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
+OP_STORE_PARAM c, 2
 OP_LOAD a, t0
 OP_LOGICAL_OR t0, ".L1"
 OP_LOAD b, t1
@@ -649,9 +649,9 @@ int foo(int a, int b, int c) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
-OP_STORE_PARAM "c", 2
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
+OP_STORE_PARAM c, 2
 OP_LOAD a, t0
 OP_LOGICAL_OR t0, ".L1"
 OP_LOAD b, t1
@@ -672,8 +672,8 @@ int foo(int a, int b) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
 OP_LOAD a, t0
 OP_CONST 0, t1
 OP_GT t0, t1, t2
@@ -697,8 +697,8 @@ int foo(int a, int b) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
 OP_LOAD a, t0
 OP_LOGICAL_OR t0, ".L1"
 OP_LOAD b, t1
@@ -718,8 +718,8 @@ int foo(char c, int x) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "c", 0
-OP_STORE_PARAM "x", 1
+OP_STORE_PARAM c, 0
+OP_STORE_PARAM x, 1
 OP_LOAD c, t0
 OP_CAST t0, t1
 OP_LOGICAL_OR t1, ".L1"
@@ -741,7 +741,7 @@ int foo(int a) {
 @whenRun("./bin/cclynx", args="--emit-ir --no-warnings /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "bar"
-OP_STORE_PARAM "x", 0
+OP_STORE_PARAM x, 0
 OP_LOAD x, t0
 OP_CONST 1, t1
 OP_ADD t0, t1, t2
@@ -749,7 +749,7 @@ OP_RETURN t2
 OP_FUNC_END
 
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
+OP_STORE_PARAM a, 0
 OP_LOAD a, t0
 OP_LOGICAL_OR t0, ".L1"
 OP_LOAD a, t1
@@ -769,9 +769,9 @@ int foo(int a, int b, int c) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
-OP_STORE_PARAM "c", 2
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
+OP_STORE_PARAM c, 2
 OP_LOAD a, t0
 OP_LOGICAL_OR t0, ".L1"
 OP_LOAD b, t1
@@ -792,9 +792,9 @@ int foo(int a, int b, int c) {
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
 OP_FUNC "foo"
-OP_STORE_PARAM "a", 0
-OP_STORE_PARAM "b", 1
-OP_STORE_PARAM "c", 2
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
+OP_STORE_PARAM c, 2
 OP_LOAD a, t0
 OP_LOGICAL_AND t0, ".L1"
 OP_LOAD b, t1
