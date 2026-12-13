@@ -53,34 +53,28 @@ static struct type * cast_binary_operands(struct parser_context * ctx, enum warn
     *lhs_ptr = parser_promote_integer(ctx, *lhs_ptr);
     *rhs_ptr = parser_promote_integer(ctx, *rhs_ptr);
 
-    struct type * lhs_type = (*lhs_ptr)->type;
-    struct type * rhs_type = (*rhs_ptr)->type;
+    struct type * target_type = type_usual_arithmetic_conversion((*lhs_ptr)->type, (*rhs_ptr)->type);
+    struct ast_node ** operands[] = { lhs_ptr, rhs_ptr };
 
-    if (lhs_type->kind == rhs_type->kind && type_signedness_differs(lhs_type, rhs_type)) {
-        const struct ast_node * signed_operand = type_is_unsigned(lhs_type) ? *rhs_ptr : *lhs_ptr;
+    for (size_t i = 0; i < sizeof(operands) / sizeof(operands[0]); ++i) {
+        struct ast_node * operand = *operands[i];
 
-        if (!ast_is_never_negative(signed_operand)) {
+        if (type_is_same(operand->type, target_type)) {
+            continue;
+        }
+
+        if (type_is_unsigned(target_type) && !type_is_unsigned(operand->type) && !ast_is_never_negative(operand)) {
             parser_report_warning(ctx, sign_warning, op_token,
                 "implicit conversion changes signedness from '%s' to '%s', use an explicit cast",
-                type_stringify(type_is_unsigned(lhs_type) ? rhs_type : lhs_type),
-                type_stringify(type_is_unsigned(lhs_type) ? lhs_type : rhs_type));
-        }
-        struct type * target_type = type_is_unsigned(lhs_type) ? lhs_type : rhs_type;
-
-        if (!type_is_unsigned(lhs_type)) {
-            struct ast_node * cast = ast_create_node(ctx->pool, AST_NODE_KIND_CAST_EXPRESSION, target_type);
-            cast->content.node = *lhs_ptr;
-            *lhs_ptr = cast;
-        } else {
-            struct ast_node * cast = ast_create_node(ctx->pool, AST_NODE_KIND_CAST_EXPRESSION, target_type);
-            cast->content.node = *rhs_ptr;
-            *rhs_ptr = cast;
+                type_stringify(operand->type), type_stringify(target_type));
         }
 
-        return target_type;
+        struct ast_node * cast = ast_create_node(ctx->pool, AST_NODE_KIND_CAST_EXPRESSION, target_type);
+        cast->content.node = operand;
+        *operands[i] = cast;
     }
 
-    return type_check(lhs_type, rhs_type);
+    return target_type;
 }
 
 static struct ast_node * parse_logical_operand(struct parser_context * ctx, const struct token * op_token, struct ast_node * operand)

@@ -82,6 +82,12 @@ static int supports_64bit_operands(enum opcode code)
         case OP_LOAD:
         case OP_STORE:
         case OP_CAST:
+        case OP_ADD:
+        case OP_SUB:
+        case OP_MUL:
+        case OP_DIV:
+        case OP_MOD:
+        case OP_NEG:
             return 1;
         default:
             return 0;

@@ -361,3 +361,77 @@ TranslationUnit: '{{any}}'
                         └── descriptor: 'long'
 
 @endtest
+
+@test("It should warn about sign-conversion from 'int' to 'unsigned long' in additive expression")
+@given("stdin")
+unsigned long f(unsigned long a, int b) {
+    return a + b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:14: WARNING: implicit conversion changes signedness from 'int' to 'unsigned long', use an explicit cast
+
+@endtest
+
+@test("It should warn about sign-conversion from 'int' to 'unsigned long' on the left side of multiplicative expression")
+@given("stdin")
+unsigned long f(int a, unsigned long b) {
+    return a * b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:14: WARNING: implicit conversion changes signedness from 'int' to 'unsigned long', use an explicit cast
+
+@endtest
+
+@test("It should warn about sign-conversion from 'long' to 'unsigned long' in additive expression")
+@given("stdin")
+unsigned long f(long a, unsigned long b) {
+    return a - b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:14: WARNING: implicit conversion changes signedness from 'long' to 'unsigned long', use an explicit cast
+
+@endtest
+
+@test("It should not warn about sign-conversion from a comparison result to 'unsigned long'")
+@given("stdin")
+unsigned long f(unsigned long a, int b) {
+    return a + (b > 0);
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about conversion from 'unsigned int' to 'long'")
+@given("stdin")
+long f(unsigned int a, long b) {
+    return a + b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should warn about sign-compare from 'int' to 'unsigned long'")
+@given("stdin")
+int f(unsigned long a, int b) {
+    return a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:14: WARNING: implicit conversion changes signedness from 'int' to 'unsigned long', use an explicit cast
+
+@endtest
+
+@test("It should not warn about sign-compare from 'unsigned int' to 'long'")
+@given("stdin")
+int f(unsigned int a, long b) {
+    return a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest

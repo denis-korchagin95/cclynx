@@ -73,7 +73,7 @@ static inline int type_signedness_differs(const struct type * a, const struct ty
 }
 
 const char * type_stringify(const struct type * type);
-struct type * type_check(struct type * lhs, const struct type * rhs);
+struct type * type_usual_arithmetic_conversion(struct type * lhs, struct type * rhs);
 long long int type_convert_value(const struct type * type, long long int value);
 void type_init_char(bool is_signed);
 

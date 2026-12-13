@@ -68,13 +68,30 @@ long long int type_convert_value(const struct type * type, long long int value)
     return value;
 }
 
-struct type * type_check(struct type * lhs, const struct type * rhs)
+struct type * type_usual_arithmetic_conversion(struct type * lhs, struct type * rhs)
 {
     assert(lhs != NULL);
     assert(rhs != NULL);
 
-    if (lhs->kind != rhs->kind) {
-        cclynx_fatal_error("FATAL ERROR: type mismatch between '%s' and '%s'\n", type_stringify(lhs), type_stringify(rhs));
+    if (!type_is_integer(lhs) || !type_is_integer(rhs)) {
+        cclynx_fatal_error("FATAL ERROR: usual arithmetic conversions are not defined for '%s' and '%s'\n", type_stringify(lhs), type_stringify(rhs));
     }
-    return lhs;
+
+    if (type_is_same(lhs, rhs)) {
+        return lhs;
+    }
+
+    if (!type_signedness_differs(lhs, rhs)) {
+        return lhs->size >= rhs->size ? lhs : rhs;
+    }
+
+    struct type * unsigned_type = type_is_unsigned(lhs) ? lhs : rhs;
+    struct type * signed_type = type_is_unsigned(lhs) ? rhs : lhs;
+
+    if (unsigned_type->size >= signed_type->size) {
+        return unsigned_type;
+    }
+
+    return signed_type;
 }
+

@@ -806,3 +806,61 @@ OP_RETURN t4
 OP_FUNC_END
 
 @endtest
+
+@test("It should convert 'int' to 'long' before addition")
+@given("stdin")
+int main() {
+    long a;
+    int b;
+    a = 1;
+    b = 2;
+    a = a + b;
+    return (int)a;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_STORE a, t0
+OP_CONST 2, t1
+OP_STORE b, t1
+OP_LOAD a, t2
+OP_LOAD b, t3
+OP_CAST t3, t4
+OP_ADD t2, t4, t5
+OP_STORE a, t5
+OP_LOAD a, t6
+OP_CAST t6, t7
+OP_RETURN t7
+OP_FUNC_END
+
+@endtest
+
+@test("It should convert 'unsigned int' to 'long' before multiplication")
+@given("stdin")
+int main() {
+    long a;
+    unsigned int b;
+    a = 1;
+    b = 2;
+    a = a * b;
+    return (int)a;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_STORE a, t0
+OP_CONST 2, t1
+OP_STORE b, t1
+OP_LOAD a, t2
+OP_LOAD b, t3
+OP_CAST t3, t4
+OP_MUL t2, t4, t5
+OP_STORE a, t5
+OP_LOAD a, t6
+OP_CAST t6, t7
+OP_RETURN t7
+OP_FUNC_END
+
+@endtest

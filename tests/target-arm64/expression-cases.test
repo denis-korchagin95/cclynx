@@ -1223,3 +1223,220 @@ _foo:
     ret
 
 @endtest
+
+@test("It should add 'long' and sign-extended 'int'")
+@given("stdin")
+int main() {
+    long a;
+    int b;
+    a = 1;
+    b = 2;
+    a = a + b;
+    return (int)a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    mov w9, #2
+    str w9, [sp, #8]
+    ldr x9, [sp, #0]
+    ldr w10, [sp, #8]
+    sxtw x10, w10
+    add x11, x9, x10
+    str x11, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should multiply 'long' by zero-extended 'unsigned int'")
+@given("stdin")
+int main() {
+    long a;
+    unsigned int b;
+    a = 1;
+    b = 2;
+    a = a * b;
+    return (int)a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    mov w9, #2
+    str w9, [sp, #8]
+    ldr x9, [sp, #0]
+    ldr w10, [sp, #8]
+    mul x11, x9, x10
+    str x11, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should divide and take remainder of 'unsigned long' with udiv")
+@given("stdin")
+int main() {
+    unsigned long a;
+    unsigned long b;
+    a = 7u;
+    b = 2u;
+    return (int)(a / b + a % b);
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #7
+    str x9, [sp, #0]
+    mov x9, #2
+    str x9, [sp, #8]
+    ldr x9, [sp, #0]
+    ldr x10, [sp, #8]
+    udiv x11, x9, x10
+    ldr x9, [sp, #0]
+    ldr x10, [sp, #8]
+    udiv x12, x9, x10
+    msub x13, x12, x10, x9
+    add x9, x11, x13
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should divide and take remainder of 'long' with sdiv")
+@given("stdin")
+int main() {
+    long a;
+    long b;
+    a = 7;
+    b = 2;
+    return (int)(a / b + a % b);
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #7
+    str x9, [sp, #0]
+    mov x9, #2
+    str x9, [sp, #8]
+    ldr x9, [sp, #0]
+    ldr x10, [sp, #8]
+    sdiv x11, x9, x10
+    ldr x9, [sp, #0]
+    ldr x10, [sp, #8]
+    sdiv x12, x9, x10
+    msub x13, x12, x10, x9
+    add x9, x11, x13
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should negate and subtract 'long'")
+@given("stdin")
+int main() {
+    long a;
+    a = 5;
+    a = -a - 1;
+    return (int)a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #5
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    neg x10, x9
+    mov x9, #1
+    sub x11, x10, x9
+    str x11, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should add a constant to 'unsigned long' above 32 bits")
+@given("stdin")
+int main() {
+    unsigned long a;
+    a = 4294967295u;
+    a = a + 1;
+    return (int)(a / 2);
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    movz x9, #0xffff
+    movk x9, #0xffff, lsl #16
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov x10, #1
+    add x11, x9, x10
+    str x11, [sp, #0]
+    ldr x9, [sp, #0]
+    mov x10, #2
+    udiv x11, x9, x10
+    mov w0, w11
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest

@@ -2685,3 +2685,496 @@ int main() {
 {{any}}:4:14: ERROR: invalid operand of type 'void' to '||'
 
 @endtest
+
+@test("It should convert 'int' to 'long' in additive expression")
+@given("stdin")
+long f(int a, long b) {
+    return a + b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'f' <2-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'long'
+    ├── ParameterList
+    │   ├── Parameter: 'a'
+    │   │   └── Type
+    │   │       ├── category: 'basic'
+    │   │       └── descriptor: 'int'
+    │   └── Parameter: 'b'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'long'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '+'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'long'
+                ├── Lhs
+                │   └── CastExpression
+                │       ├── Type
+                │       │   ├── category: 'basic'
+                │       │   └── descriptor: 'long'
+                │       └── VariableExpression: 'a'
+                │           └── Type
+                │               ├── category: 'basic'
+                │               └── descriptor: 'int'
+                └── Rhs
+                    └── VariableExpression: 'b'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'long'
+
+@endtest
+
+@test("It should convert 'int' to 'long' on the right side of additive expression")
+@given("stdin")
+long f(long a, int b) {
+    return a - b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'f' <2-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'long'
+    ├── ParameterList
+    │   ├── Parameter: 'a'
+    │   │   └── Type
+    │   │       ├── category: 'basic'
+    │   │       └── descriptor: 'long'
+    │   └── Parameter: 'b'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '-'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'long'
+                ├── Lhs
+                │   └── VariableExpression: 'a'
+                │       └── Type
+                │           ├── category: 'basic'
+                │           └── descriptor: 'long'
+                └── Rhs
+                    └── CastExpression
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'long'
+                        └── VariableExpression: 'b'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'int'
+
+@endtest
+
+@test("It should convert 'unsigned int' to 'long' in multiplicative expression")
+@given("stdin")
+long f(unsigned int a, long b) {
+    return a * b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'f' <2-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'long'
+    ├── ParameterList
+    │   ├── Parameter: 'a'
+    │   │   └── Type
+    │   │       ├── category: 'basic'
+    │   │       └── descriptor: 'unsigned int'
+    │   └── Parameter: 'b'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'long'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '*'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'long'
+                ├── Lhs
+                │   └── CastExpression
+                │       ├── Type
+                │       │   ├── category: 'basic'
+                │       │   └── descriptor: 'long'
+                │       └── VariableExpression: 'a'
+                │           └── Type
+                │               ├── category: 'basic'
+                │               └── descriptor: 'unsigned int'
+                └── Rhs
+                    └── VariableExpression: 'b'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'long'
+
+@endtest
+
+@test("It should convert 'unsigned int' to 'long' on the right side of multiplicative expression")
+@given("stdin")
+long f(long a, unsigned int b) {
+    return a / b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'f' <2-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'long'
+    ├── ParameterList
+    │   ├── Parameter: 'a'
+    │   │   └── Type
+    │   │       ├── category: 'basic'
+    │   │       └── descriptor: 'long'
+    │   └── Parameter: 'b'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'unsigned int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '/'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'long'
+                ├── Lhs
+                │   └── VariableExpression: 'a'
+                │       └── Type
+                │           ├── category: 'basic'
+                │           └── descriptor: 'long'
+                └── Rhs
+                    └── CastExpression
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'long'
+                        └── VariableExpression: 'b'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'unsigned int'
+
+@endtest
+
+@test("It should convert 'int' to 'unsigned long' in additive expression")
+@given("stdin")
+unsigned long f(unsigned long a, int b) {
+    return a + b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'f' <2-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'unsigned long'
+    ├── ParameterList
+    │   ├── Parameter: 'a'
+    │   │   └── Type
+    │   │       ├── category: 'basic'
+    │   │       └── descriptor: 'unsigned long'
+    │   └── Parameter: 'b'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '+'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'unsigned long'
+                ├── Lhs
+                │   └── VariableExpression: 'a'
+                │       └── Type
+                │           ├── category: 'basic'
+                │           └── descriptor: 'unsigned long'
+                └── Rhs
+                    └── CastExpression
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'unsigned long'
+                        └── VariableExpression: 'b'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'int'
+
+@endtest
+
+@test("It should convert 'long' to 'unsigned long' in multiplicative expression")
+@given("stdin")
+unsigned long f(long a, unsigned long b) {
+    return a % b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'f' <2-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'unsigned long'
+    ├── ParameterList
+    │   ├── Parameter: 'a'
+    │   │   └── Type
+    │   │       ├── category: 'basic'
+    │   │       └── descriptor: 'long'
+    │   └── Parameter: 'b'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'unsigned long'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '%'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'unsigned long'
+                ├── Lhs
+                │   └── CastExpression
+                │       ├── Type
+                │       │   ├── category: 'basic'
+                │       │   └── descriptor: 'unsigned long'
+                │       └── VariableExpression: 'a'
+                │           └── Type
+                │               ├── category: 'basic'
+                │               └── descriptor: 'long'
+                └── Rhs
+                    └── VariableExpression: 'b'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'unsigned long'
+
+@endtest
+
+@test("It should convert 'unsigned int' to 'unsigned long' in additive expression")
+@given("stdin")
+unsigned long f(unsigned int a, unsigned long b) {
+    return a + b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'f' <2-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'unsigned long'
+    ├── ParameterList
+    │   ├── Parameter: 'a'
+    │   │   └── Type
+    │   │       ├── category: 'basic'
+    │   │       └── descriptor: 'unsigned int'
+    │   └── Parameter: 'b'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'unsigned long'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '+'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'unsigned long'
+                ├── Lhs
+                │   └── CastExpression
+                │       ├── Type
+                │       │   ├── category: 'basic'
+                │       │   └── descriptor: 'unsigned long'
+                │       └── VariableExpression: 'a'
+                │           └── Type
+                │               ├── category: 'basic'
+                │               └── descriptor: 'unsigned int'
+                └── Rhs
+                    └── VariableExpression: 'b'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'unsigned long'
+
+@endtest
+
+@test("It should promote 'char' and convert it to 'long' in additive expression")
+@given("stdin")
+long f(char a, long b) {
+    return a + b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'f' <2-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'long'
+    ├── ParameterList
+    │   ├── Parameter: 'a'
+    │   │   └── Type
+    │   │       ├── category: 'basic'
+    │   │       └── descriptor: 'char'
+    │   └── Parameter: 'b'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'long'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '+'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'long'
+                ├── Lhs
+                │   └── CastExpression
+                │       ├── Type
+                │       │   ├── category: 'basic'
+                │       │   └── descriptor: 'long'
+                │       └── CastExpression
+                │           ├── Type
+                │           │   ├── category: 'basic'
+                │           │   └── descriptor: 'int'
+                │           └── VariableExpression: 'a'
+                │               └── Type
+                │                   ├── category: 'basic'
+                │                   └── descriptor: 'char'
+                └── Rhs
+                    └── VariableExpression: 'b'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'long'
+
+@endtest
+
+@test("It should not insert casts in additive expression with 'long' operands")
+@given("stdin")
+long f(long a, long b) {
+    return a + b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'f' <2-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'long'
+    ├── ParameterList
+    │   ├── Parameter: 'a'
+    │   │   └── Type
+    │   │       ├── category: 'basic'
+    │   │       └── descriptor: 'long'
+    │   └── Parameter: 'b'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'long'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '+'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'long'
+                ├── Lhs
+                │   └── VariableExpression: 'a'
+                │       └── Type
+                │           ├── category: 'basic'
+                │           └── descriptor: 'long'
+                └── Rhs
+                    └── VariableExpression: 'b'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'long'
+
+@endtest
+
+@test("It should convert 'int' to 'long' in relational expression")
+@given("stdin")
+int f(long a, int b) {
+    return a < b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'f' <2-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    ├── ParameterList
+    │   ├── Parameter: 'a'
+    │   │   └── Type
+    │   │       ├── category: 'basic'
+    │   │       └── descriptor: 'long'
+    │   └── Parameter: 'b'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '<'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                ├── Lhs
+                │   └── VariableExpression: 'a'
+                │       └── Type
+                │           ├── category: 'basic'
+                │           └── descriptor: 'long'
+                └── Rhs
+                    └── CastExpression
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'long'
+                        └── VariableExpression: 'b'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'int'
+
+@endtest
+
+@test("It should keep 'long' type of unary minus")
+@given("stdin")
+long f(long a) {
+    return -a;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'f' <1-parameter>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'long'
+    ├── ParameterList
+    │   └── Parameter: 'a'
+    │       └── Type
+    │           ├── category: 'basic'
+    │           └── descriptor: 'long'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── UnaryExpression
+                ├── Operation: '-'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'long'
+                └── Operand
+                    └── VariableExpression: 'a'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'long'
+
+@endtest
