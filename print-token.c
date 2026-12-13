@@ -43,6 +43,9 @@ void print_token(const struct token * token, FILE * file)
         case TOKEN_KIND_LOGICAL_AND_PUNCTUATOR:
             fprintf(file, "<TOKEN_SPECIAL_PUNCTUATOR '&&'>\n");
             break;
+        case TOKEN_KIND_LOGICAL_OR_PUNCTUATOR:
+            fprintf(file, "<TOKEN_SPECIAL_PUNCTUATOR '||'>\n");
+            break;
         default:
             fprintf(file, "<TOKEN_UNKNOWN>\n");
             exit(1);

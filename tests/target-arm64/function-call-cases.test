@@ -198,3 +198,74 @@ _main:
     ret
 
 @endtest
+
+@test("It should generate target arm64 code for logical-or and logical-and expressions as function call arguments")
+@given("stdin")
+int f(int a, int b) {
+    return a + b;
+}
+int main() {
+    int x;
+    x = 2;
+    return 1 + f(x || 0, x && 0);
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _f
+_f:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    str w0, [sp, #0]
+    str w1, [sp, #4]
+    ldr w9, [sp, #0]
+    ldr w10, [sp, #4]
+    add w11, w9, w10
+    mov w0, w11
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #2
+    str w9, [sp, #0]
+    mov w9, #1
+    ldr w10, [sp, #0]
+    cbnz w10, .L1
+    mov w10, #0
+    cmp w10, #0
+    cset w11, ne
+    b .L1_end
+.L1:
+    mov w11, #1
+.L1_end:
+    mov w0, w11
+    ldr w10, [sp, #0]
+    cbz w10, .L2
+    mov w10, #0
+    cmp w10, #0
+    cset w11, ne
+    b .L2_end
+.L2:
+    mov w11, #0
+.L2_end:
+    mov w1, w11
+    sub sp, sp, #16
+    str w9, [sp, #0]
+    bl _f
+    ldr w9, [sp, #0]
+    add sp, sp, #16
+    mov w10, w0
+    add w11, w9, w10
+    mov w0, w11
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest

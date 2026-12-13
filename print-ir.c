@@ -108,10 +108,14 @@ void print_ir_program(const struct ir_program * program, FILE * file)
                 fprintf(file, "OP_LOGICAL_NOT t%llu, t%llu\n", instruction->op1->content.temp_id, instruction->result->content.temp_id);
                 break;
             case OP_LOGICAL_AND:
-                if (instruction->result == NULL) {
-                    fprintf(file, "OP_LOGICAL_AND t%llu, \".L%llu\"\n", instruction->op1->content.temp_id, instruction->op2->content.label_id);
-                } else {
-                    fprintf(file, "OP_LOGICAL_AND t%llu, \".L%llu\", t%llu\n", instruction->op1->content.temp_id, instruction->op2->content.label_id, instruction->result->content.temp_id);
+            case OP_LOGICAL_OR:
+                {
+                    const char * name = instruction->code == OP_LOGICAL_AND ? "OP_LOGICAL_AND" : "OP_LOGICAL_OR";
+                    if (instruction->result == NULL) {
+                        fprintf(file, "%s t%llu, \".L%llu\"\n", name, instruction->op1->content.temp_id, instruction->op2->content.label_id);
+                    } else {
+                        fprintf(file, "%s t%llu, \".L%llu\", t%llu\n", name, instruction->op1->content.temp_id, instruction->op2->content.label_id, instruction->result->content.temp_id);
+                    }
                 }
                 break;
             case OP_CAST:

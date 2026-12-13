@@ -492,3 +492,116 @@ TranslationUnit: '{{any}}'
                             └── descriptor: 'unsigned int'
 
 @endtest
+
+@test("It should parse logical-or and logical-and expressions as function call arguments")
+@given("stdin")
+int f(int a, int b) {
+    return a + b;
+}
+int main() {
+    int x;
+    x = 2;
+    return 1 + f(x || 0, x && 0);
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+├── FunctionDefinition: 'f' <2-parameters>
+│   ├── ReturnType
+│   │   ├── category: 'basic'
+│   │   └── descriptor: 'int'
+│   ├── ParameterList
+│   │   ├── Parameter: 'a'
+│   │   │   └── Type
+│   │   │       ├── category: 'basic'
+│   │   │       └── descriptor: 'int'
+│   │   └── Parameter: 'b'
+│   │       └── Type
+│   │           ├── category: 'basic'
+│   │           └── descriptor: 'int'
+│   └── CompoundStatement
+│       └── JumpStatement
+│           ├── Operation: 'return'
+│           └── BinaryExpression
+│               ├── Operation: '+'
+│               ├── Type
+│               │   ├── category: 'basic'
+│               │   └── descriptor: 'int'
+│               ├── Lhs
+│               │   └── VariableExpression: 'a'
+│               │       └── Type
+│               │           ├── category: 'basic'
+│               │           └── descriptor: 'int'
+│               └── Rhs
+│                   └── VariableExpression: 'b'
+│                       └── Type
+│                           ├── category: 'basic'
+│                           └── descriptor: 'int'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'x'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'int'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'x'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'int'
+        │       └── IntegerConstant: '2'
+        │           └── Type
+        │               ├── category: 'basic'
+        │               └── descriptor: 'int'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── BinaryExpression
+                ├── Operation: '+'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                ├── Lhs
+                │   └── IntegerConstant: '1'
+                │       └── Type
+                │           ├── category: 'basic'
+                │           └── descriptor: 'int'
+                └── Rhs
+                    └── FunctionCallExpression: 'f' <2-arguments>
+                        ├── ReturnType
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'int'
+                        ├── BinaryExpression
+                        │   ├── Operation: '||'
+                        │   ├── Type
+                        │   │   ├── category: 'basic'
+                        │   │   └── descriptor: 'int'
+                        │   ├── Lhs
+                        │   │   └── VariableExpression: 'x'
+                        │   │       └── Type
+                        │   │           ├── category: 'basic'
+                        │   │           └── descriptor: 'int'
+                        │   └── Rhs
+                        │       └── IntegerConstant: '0'
+                        │           └── Type
+                        │               ├── category: 'basic'
+                        │               └── descriptor: 'int'
+                        └── BinaryExpression
+                            ├── Operation: '&&'
+                            ├── Type
+                            │   ├── category: 'basic'
+                            │   └── descriptor: 'int'
+                            ├── Lhs
+                            │   └── VariableExpression: 'x'
+                            │       └── Type
+                            │           ├── category: 'basic'
+                            │           └── descriptor: 'int'
+                            └── Rhs
+                                └── IntegerConstant: '0'
+                                    └── Type
+                                        ├── category: 'basic'
+                                        └── descriptor: 'int'
+
+@endtest

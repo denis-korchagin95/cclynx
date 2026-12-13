@@ -351,6 +351,10 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
                 ir_generate_logical_expression(ctx, function, node, OP_LOGICAL_AND);
                 break;
             }
+            if (node->content.binary_expression.operation == BINARY_OPERATION_LOGICAL_OR) {
+                ir_generate_logical_expression(ctx, function, node, OP_LOGICAL_OR);
+                break;
+            }
             {
                 struct ir_instruction * instruction = ir_create_instruction(ctx, OP_NOP);
 

@@ -543,3 +543,59 @@ _foo:
     ret
 
 @endtest
+
+@test("It should generate target arm64 code for while loop with logical-or condition")
+@given("stdin")
+int foo(int a, int b) {
+    while (a > 0 || b > 0) {
+        a = a - 1;
+        b = b - 2;
+    }
+    return a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _foo
+_foo:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    str w0, [sp, #0]
+    str w1, [sp, #4]
+.L1:
+    ldr w9, [sp, #0]
+    mov w10, #0
+    cmp w9, w10
+    cset w11, gt
+    cbnz w11, .L3
+    ldr w9, [sp, #4]
+    mov w10, #0
+    cmp w9, w10
+    cset w11, gt
+    cmp w11, #0
+    cset w9, ne
+    b .L3_end
+.L3:
+    mov w9, #1
+.L3_end:
+    cbz w9, .L2
+    ldr w9, [sp, #0]
+    mov w10, #1
+    sub w11, w9, w10
+    str w11, [sp, #0]
+    ldr w9, [sp, #4]
+    mov w10, #2
+    sub w11, w9, w10
+    str w11, [sp, #4]
+    b .L1
+.L2:
+    ldr w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest

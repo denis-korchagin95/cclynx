@@ -268,6 +268,7 @@ static unsigned int simulator_compute_max_spills(struct ir_function * func)
                 simulator_push(&ctx);
                 break;
             case OP_LOGICAL_AND:
+            case OP_LOGICAL_OR:
                 simulator_pop(&ctx);
                 if (ins->result == NULL) {
                     simulator_free(&ctx);
@@ -665,6 +666,13 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                     op_logical_head(ctx, file, instruction, "cbz");
                 } else {
                     op_logical_tail(ctx, file, instruction, 0);
+                }
+                break;
+            case OP_LOGICAL_OR:
+                if (instruction->result == NULL) {
+                    op_logical_head(ctx, file, instruction, "cbnz");
+                } else {
+                    op_logical_tail(ctx, file, instruction, 1);
                 }
                 break;
             case OP_LOGICAL_NOT:

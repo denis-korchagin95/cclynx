@@ -576,3 +576,47 @@ _foo:
     ret
 
 @endtest
+
+@test("It should generate target arm64 code for if statement with logical-or condition")
+@given("stdin")
+int foo(int a, int b) {
+    if (a || b) {
+        return 1;
+    }
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _foo
+_foo:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    str w0, [sp, #0]
+    str w1, [sp, #4]
+    ldr w9, [sp, #0]
+    cbnz w9, .L2
+    ldr w9, [sp, #4]
+    cmp w9, #0
+    cset w10, ne
+    b .L2_end
+.L2:
+    mov w10, #1
+.L2_end:
+    cbz w10, .L1
+    mov w9, #1
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.L1:
+    mov w9, #0
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
