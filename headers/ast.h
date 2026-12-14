@@ -37,6 +37,7 @@ enum unary_operation
 {
     UNARY_OPERATION_NEGATE = 1,
     UNARY_OPERATION_LOGICAL_NOT,
+    UNARY_OPERATION_AFFIRM,
 };
 
 enum iteration_operation

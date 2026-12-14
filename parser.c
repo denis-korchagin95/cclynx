@@ -1123,6 +1123,29 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
         return negate;
     }
 
+    if (token_is_punctuator(parser_peek_token(ctx), '+')) {
+        (void)parser_get_token(ctx);
+
+        struct token * operand_token = parser_peek_token(ctx);
+        struct ast_node * operand = parse_cast_expression(ctx);
+
+        if (operand == NULL) {
+            return NULL;
+        }
+
+        struct type * affirm_type = &type_sint32;
+
+        if (parser_require_value(ctx, operand, operand_token)) {
+            operand = parser_promote_integer(ctx, operand);
+            affirm_type = operand->type;
+        }
+
+        struct ast_node * affirm = ast_create_node(ctx->pool, AST_NODE_KIND_UNARY_EXPRESSION, affirm_type);
+        affirm->content.unary_expression.operation = UNARY_OPERATION_AFFIRM;
+        affirm->content.unary_expression.operand = operand;
+        return affirm;
+    }
+
     if (token_is_punctuator(parser_peek_token(ctx), '!')) {
         struct token * not_token = parser_get_token(ctx);
 

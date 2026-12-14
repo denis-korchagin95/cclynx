@@ -416,3 +416,284 @@ int main() {
 {{any}}:6:13: ERROR: expression of type 'void' used as a value
 
 @endtest
+
+@test("It should parse an unary plus")
+@given("stdin")
+int main(void)
+{
+    int x;
+    x = 4;
+    return +x;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+└── FunctionDefinition: 'main' <no-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'x'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'int'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'x'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'int'
+        │       └── IntegerConstant: '4'
+        │           └── Type
+        │               ├── category: 'basic'
+        │               └── descriptor: 'int'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── UnaryExpression
+                ├── Operation: '+'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── Operand
+                    └── VariableExpression: 'x'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'int'
+
+@endtest
+
+@test("It should promote a 'char' operand of unary plus to 'int'")
+@given("stdin")
+int main(void)
+{
+    char c;
+    c = 1;
+    return +c;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+└── FunctionDefinition: 'main' <no-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'c'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'char'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'c'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'char'
+        │       └── CastExpression
+        │           ├── Type
+        │           │   ├── category: 'basic'
+        │           │   └── descriptor: 'char'
+        │           └── IntegerConstant: '1'
+        │               └── Type
+        │                   ├── category: 'basic'
+        │                   └── descriptor: 'int'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── UnaryExpression
+                ├── Operation: '+'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── Operand
+                    └── CastExpression
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'int'
+                        └── VariableExpression: 'c'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'char'
+
+@endtest
+
+@test("It should parse an unary plus with a function call operand")
+@given("stdin")
+int f(int a) {
+    return a;
+}
+
+int main() {
+    return +f(4);
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+├── FunctionDefinition: 'f' <1-parameter>
+│   ├── ReturnType
+│   │   ├── category: 'basic'
+│   │   └── descriptor: 'int'
+│   ├── ParameterList
+│   │   └── Parameter: 'a'
+│   │       └── Type
+│   │           ├── category: 'basic'
+│   │           └── descriptor: 'int'
+│   └── CompoundStatement
+│       └── JumpStatement
+│           ├── Operation: 'return'
+│           └── VariableExpression: 'a'
+│               └── Type
+│                   ├── category: 'basic'
+│                   └── descriptor: 'int'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── UnaryExpression
+                ├── Operation: '+'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── Operand
+                    └── FunctionCallExpression: 'f' <1-argument>
+                        ├── ReturnType
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'int'
+                        └── IntegerConstant: '4'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'int'
+
+@endtest
+
+@test("It should parse an unary plus mixed with unary minus")
+@given("stdin")
+int main(void)
+{
+    int x;
+    x = 5;
+    return -+-x;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+└── FunctionDefinition: 'main' <no-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'x'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'int'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'x'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'int'
+        │       └── IntegerConstant: '5'
+        │           └── Type
+        │               ├── category: 'basic'
+        │               └── descriptor: 'int'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── UnaryExpression
+                ├── Operation: '-'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── Operand
+                    └── UnaryExpression
+                        ├── Operation: '+'
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'int'
+                        └── Operand
+                            └── UnaryExpression
+                                ├── Operation: '-'
+                                ├── Type
+                                │   ├── category: 'basic'
+                                │   └── descriptor: 'int'
+                                └── Operand
+                                    └── VariableExpression: 'x'
+                                        └── Type
+                                            ├── category: 'basic'
+                                            └── descriptor: 'int'
+
+@endtest
+
+@test("It should raise an error on void operand of unary plus")
+@given("stdin")
+void f(void) {
+    return;
+}
+
+int main() {
+    return +f();
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:13: ERROR: expression of type 'void' used as a value
+
+@endtest
+
+@test("It should raise an error on assignment to the result of unary plus")
+@given("stdin")
+int main(void)
+{
+    int x;
+    +x = 1;
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:4:8: ERROR: expected ';' but got '='
+
+@endtest
+
+@test("It should not warn on signedness for unary plus of a non-negative operand")
+@given("stdin")
+int main(void)
+{
+    unsigned int u;
+    int i;
+    i = 1;
+    u = +!i;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should warn on signedness for unary plus of a signed operand")
+@given("stdin")
+int main(void)
+{
+    unsigned int u;
+    int i;
+    i = 1;
+    u = +i;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:7: WARNING: implicit conversion changes signedness from 'int' to 'unsigned int', use an explicit cast
+
+@endtest
+
+@test("It should warn on constant conversion through unary plus")
+@given("stdin")
+int main(void)
+{
+    char c;
+    c = +300;
+    return c;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:4:7: WARNING: implicit conversion from 'int' to 'char' changes value from 300 to 44
+
+@endtest

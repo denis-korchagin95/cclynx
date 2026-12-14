@@ -479,6 +479,11 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
             }
             break;
         case AST_NODE_KIND_UNARY_EXPRESSION:
+            if (node->content.unary_expression.operation == UNARY_OPERATION_AFFIRM) {
+                do_generate_ir(ctx, function, node->content.unary_expression.operand);
+                break;
+            }
+
             {
                 struct ir_instruction * instruction = ir_create_instruction(ctx, OP_NOP);
 

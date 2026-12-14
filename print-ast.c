@@ -201,6 +201,7 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
                 switch (ast->content.unary_expression.operation) {
                     case UNARY_OPERATION_NEGATE:      unary_op_str = "-"; break;
                     case UNARY_OPERATION_LOGICAL_NOT: unary_op_str = "!"; break;
+                    case UNARY_OPERATION_AFFIRM:      unary_op_str = "+"; break;
                 }
                 fprintf(file, "UnaryExpression\n");
                 ancestors_info[depth] = 2;

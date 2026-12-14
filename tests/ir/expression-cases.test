@@ -879,3 +879,40 @@ OP_RETURN t7
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate no IR instruction for unary plus")
+@given("stdin")
+int main(void) {
+    int x;
+    x = 4;
+    return +x;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 4, t0
+OP_STORE x, t0
+OP_LOAD x, t1
+OP_RETURN t1
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate only a promotion for unary plus of 'char'")
+@given("stdin")
+int main(void) {
+    char c;
+    c = 1;
+    return +c;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_STORE c, t0
+OP_LOAD c, t1
+OP_CAST t1, t2
+OP_RETURN t2
+OP_FUNC_END
+
+@endtest
