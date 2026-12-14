@@ -38,3 +38,110 @@ OP_RETURN t0
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate IR code returning zero when 'main' reaches the end")
+@given("stdin")
+int main() {
+    int x;
+    x = 1;
+}
+@whenRun("./bin/cclynx", args="--emit-ir --no-warnings /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_STORE x, t0
+OP_CONST 0, t1
+OP_RETURN t1
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code returning without value when non-void function reaches the end")
+@given("stdin")
+int f(int a) {
+    if (a > 0) {
+        return 1;
+    }
+}
+
+int main() {
+    return f(1);
+}
+@whenRun("./bin/cclynx", args="--emit-ir --no-warnings /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "f"
+OP_STORE_PARAM a, 0
+OP_LOAD a, t0
+OP_CONST 0, t1
+OP_JUMP_IF_LTE t0, t1, ".L1"
+OP_CONST 1, t2
+OP_RETURN t2
+OP_LABEL ".L1"
+OP_RETURN
+OP_FUNC_END
+
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_ARG t0, 0
+OP_CALL "f", t1
+OP_RETURN t1
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code returning when void function reaches the end")
+@given("stdin")
+void f(int a) {
+    a = a + 1;
+}
+
+int main() {
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ir --no-warnings /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "f"
+OP_STORE_PARAM a, 0
+OP_LOAD a, t0
+OP_CONST 1, t1
+OP_ADD t0, t1, t2
+OP_STORE a, t2
+OP_RETURN
+OP_FUNC_END
+
+OP_FUNC "main"
+OP_CONST 0, t0
+OP_RETURN t0
+OP_FUNC_END
+
+@endtest
+
+@test("It should not generate IR code for an implicit return when every path returns")
+@given("stdin")
+int main() {
+    int x;
+    x = 1;
+    if (x > 0) {
+        return 1;
+    } else {
+        return 2;
+    }
+}
+@whenRun("./bin/cclynx", args="--emit-ir --no-warnings /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_STORE x, t0
+OP_LOAD x, t1
+OP_CONST 0, t2
+OP_JUMP_IF_LTE t1, t2, ".L1"
+OP_CONST 1, t3
+OP_RETURN t3
+OP_JUMP ".L2"
+OP_LABEL ".L1"
+OP_CONST 2, t4
+OP_RETURN t4
+OP_LABEL ".L2"
+OP_FUNC_END
+
+@endtest

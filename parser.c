@@ -745,7 +745,12 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
 
     if (compound_statement != NULL && ast_is_empty_compound_statement(compound_statement)) {
         parser_report_warning(ctx, WARNING_EMPTY_FUNCTION_BODY, name_token, "function '%s' has empty body", identifier->name);
-    } else if (!type_is_same(type, &type_void) && compound_statement != NULL && !ast_statement_always_returns(compound_statement)) {
+    } else if (
+        !type_is_same(type, &type_void)
+        && !ast_is_function_returns_zero_at_end(identifier, type)
+        && compound_statement != NULL
+        && !ast_statement_always_returns(compound_statement)
+    ) {
         parser_report_warning(ctx, WARNING_MISSING_RETURN, name_token, "function '%s' missing return statement", identifier->name);
     }
 

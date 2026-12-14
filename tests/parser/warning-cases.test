@@ -849,3 +849,24 @@ int foo(unsigned int x, int y) {
 @expectOutput("stderr")
 
 @endtest
+
+@test("It should not warn when 'main' reaches the end without return")
+@given("stdin")
+int main() {
+    int x;
+    x = 1;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn when void function reaches the end without return")
+@given("stdin")
+void foo(int x) {
+    x = 1;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+
+@endtest

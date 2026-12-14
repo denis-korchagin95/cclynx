@@ -1,7 +1,9 @@
 #include <assert.h>
 #include <memory.h>
+#include <string.h>
 
 #include "ast.h"
+#include "identifier.h"
 #include "allocator.h"
 #include "type.h"
 #include "error.h"
@@ -14,6 +16,14 @@ struct ast_node * ast_create_node(struct memory_blob_pool * pool, enum ast_node_
     node->kind = kind;
     node->type = type;
     return node;
+}
+
+bool ast_is_function_returns_zero_at_end(const struct identifier * name, const struct type * return_type)
+{
+    assert(name != NULL);
+    assert(return_type != NULL);
+
+    return strcmp(name->name, "main") == 0 && type_is_same(return_type, &type_sint32);
 }
 
 bool ast_statement_always_returns(const struct ast_node * node)

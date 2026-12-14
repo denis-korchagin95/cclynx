@@ -169,6 +169,29 @@ void ir_program_generate(struct ir_context * ctx, struct ir_program * program, c
 
     do_generate_ir(ctx, function, ast->content.function_definition.body);
 
+    if (!ast_statement_always_returns(ast->content.function_definition.body)) {
+        struct ir_instruction * instruction = ir_create_instruction(ctx, OP_RETURN);
+        instruction->result = ctx->current_func->result;
+
+        if (ast_is_function_returns_zero_at_end(ast->content.function_definition.name, ast->type)) {
+            struct ir_instruction * zero = ir_create_instruction(ctx, OP_CONST);
+
+            struct ir_operand * constant = ir_create_operand(ctx, OPERAND_KIND_CONSTANT);
+            constant->type = ast->type;
+            constant->content.int_value = 0;
+
+            zero->op1 = constant;
+            zero->result = new_temporary_operand(ctx, function);
+            zero->result->type = ast->type;
+
+            ir_emit(function, zero);
+
+            instruction->op1 = zero->result;
+        }
+
+        ir_emit(function, instruction);
+    }
+
     {
         struct ir_instruction * instruction = ir_create_instruction(ctx, OP_FUNC_END);
         instruction->result = ctx->current_func->result;
