@@ -1,0 +1,88 @@
+@test("It should generate IR code for an empty statement in a block")
+@given("stdin")
+int main(void) {
+    ;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_NOP
+OP_CONST 0, t0
+OP_RETURN t0
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for consecutive empty statements")
+@given("stdin")
+int main(void) {
+    int x;
+    x = 1;
+    ;;
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_STORE x, t0
+OP_NOP
+OP_NOP
+OP_LOAD x, t1
+OP_RETURN t1
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for an empty statement in a nested block")
+@given("stdin")
+int main(void) {
+    int x;
+    x = 2;
+    {
+        ;
+        x = x + 1;
+    }
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 2, t0
+OP_STORE x, t0
+OP_NOP
+OP_LOAD x, t1
+OP_CONST 1, t2
+OP_ADD t1, t2, t3
+OP_STORE x, t3
+OP_LOAD x, t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR code for a void function with only an empty statement")
+@given("stdin")
+void f(void) {
+    ;
+}
+
+int main(void) {
+    f();
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "f"
+OP_NOP
+OP_RETURN
+OP_FUNC_END
+
+OP_FUNC "main"
+OP_CALL "f"
+OP_CONST 0, t0
+OP_RETURN t0
+OP_FUNC_END
+
+@endtest

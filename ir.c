@@ -218,14 +218,7 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
 
                 ir_generate_condition(ctx, function, node->content.if_statement.condition, end_of_if_label);
 
-                if (
-                    node->content.if_statement.true_branch->kind == AST_NODE_KIND_EXPRESSION_STATEMENT
-                    && node->content.if_statement.true_branch->content.node == NULL
-                ) {
-                    ir_emit(function, ir_create_instruction(ctx, OP_NOP));
-                } else {
-                    do_generate_ir(ctx, function, node->content.if_statement.true_branch);
-                }
+                do_generate_ir(ctx, function, node->content.if_statement.true_branch);
 
                 if (node->content.if_statement.false_branch != NULL) {
                     {
@@ -247,14 +240,7 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
                         ir_emit(function, instruction);
                     }
 
-                    if (
-                        node->content.if_statement.false_branch->kind == AST_NODE_KIND_EXPRESSION_STATEMENT
-                        && node->content.if_statement.false_branch->content.node == NULL
-                    ) {
-                        ir_emit(function, ir_create_instruction(ctx, OP_NOP));
-                    } else {
-                        do_generate_ir(ctx, function, node->content.if_statement.false_branch);
-                    }
+                    do_generate_ir(ctx, function, node->content.if_statement.false_branch);
                 }
 
                 if (end_of_condition_label != NULL) {
@@ -299,14 +285,7 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
                 ctx->current_loop_start_label = start_of_loop_label;
                 ctx->current_loop_end_label = end_of_loop_label;
 
-                if (
-                    node->content.iteration_statement.body->kind == AST_NODE_KIND_EXPRESSION_STATEMENT
-                    && node->content.iteration_statement.body->content.node == NULL
-                ) {
-                    ir_emit(function, ir_create_instruction(ctx, OP_NOP));
-                } else {
-                    do_generate_ir(ctx, function, node->content.iteration_statement.body);
-                }
+                do_generate_ir(ctx, function, node->content.iteration_statement.body);
 
                 ctx->current_loop_start_label = previous_loop_start_label;
                 ctx->current_loop_end_label = previous_loop_end_label;
@@ -356,7 +335,11 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
             }
             break;
         case AST_NODE_KIND_EXPRESSION_STATEMENT:
-            do_generate_ir(ctx, function, node->content.node);
+            if (node->content.node == NULL) {
+                ir_emit(function, ir_create_instruction(ctx, OP_NOP));
+            } else {
+                do_generate_ir(ctx, function, node->content.node);
+            }
             break;
         case AST_NODE_KIND_CAST_EXPRESSION:
             {
