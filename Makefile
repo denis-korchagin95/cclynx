@@ -66,7 +66,7 @@ UNAME_S := $(shell uname -s)
 
 ifeq ($(UNAME_S),Linux)
 test-examples: build
-	./scripts/check-examples.sh
+	./scripts/check-examples.sh $(EXAMPLES)
 else
 test-examples: test-examples-docker
 endif
@@ -88,7 +88,7 @@ test-examples-docker: docker-image
 		cd /work; \
 		make clean > /dev/null; \
 		make build; \
-		./scripts/check-examples.sh'
+		./scripts/check-examples.sh $(EXAMPLES)'
 
 test-all: test test-examples
 
