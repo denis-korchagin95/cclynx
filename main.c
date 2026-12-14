@@ -47,6 +47,7 @@ int main(const int argc, const char * argv[])
             strncmp(argv[i], "--", sizeof("--") - 1) == 0
             || strncmp(argv[i], "-W", sizeof("-W") - 1) == 0
             || strncmp(argv[i], "-f", sizeof("-f") - 1) == 0
+            || strncmp(argv[i], "-O", sizeof("-O") - 1) == 0
         ) {
             continue;
         }
@@ -204,6 +205,14 @@ void parse_options(const int argc, const char * argv[])
             continue;
         }
 
+        if (strcmp(arg, "-Oas-is") == 0) {
+            continue;
+        }
+
+        if (strncmp(arg, "-O", sizeof("-O") - 1) == 0) {
+            cclynx_fatal_error("FATAL ERROR: unsupported optimization level \"%s\", only -Oas-is is available\n", arg);
+        }
+
         if (strncmp(arg, "--", sizeof("--") - 1) == 0 || strncmp(arg, "-f", sizeof("-f") - 1) == 0) {
             cclynx_fatal_error("FATAL ERROR: unknown option \"%s\"\n", arg);
         }
@@ -232,4 +241,5 @@ void show_usage(const char * program_name, FILE * output)
     fprintf(output, "\t-Wtolerant\n\t    Suppress noisy warnings (signedness).\n\n");
     fprintf(output, "\t-fsigned-char\n\t    Treat plain 'char' as signed (default).\n\n");
     fprintf(output, "\t-funsigned-char\n\t    Treat plain 'char' as unsigned.\n\n");
+    fprintf(output, "\t-Oas-is\n\t    Translate the program as written, without optimizations (default).\n\n");
 }
