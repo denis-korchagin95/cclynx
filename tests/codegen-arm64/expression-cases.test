@@ -1,4 +1,4 @@
-@test("It should generate target arm64 code for additive and multiplicative expression (+, *)")
+@test("It should generate arm64 code for additive and multiplicative expression (+, *)")
 @given("stdin")
 int main() {
     return 2 * 3 + 1;
@@ -23,7 +23,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for nested sub-expressions")
+@test("It should generate arm64 code for nested sub-expressions")
 @given("stdin")
 int main() {
     return 2 * ((3 * 4 + 20) + 1) * 15;
@@ -54,7 +54,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for subtraction and division (-, /)")
+@test("It should generate arm64 code for subtraction and division (-, /)")
 @given("stdin")
 int main() {
     return 12 / 3 - 1;
@@ -79,7 +79,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for signed greater than (>)")
+@test("It should generate arm64 code for signed greater than (>)")
 @given("stdin")
 int main() {
     return 12 > 3;
@@ -103,7 +103,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for signed less than (<)")
+@test("It should generate arm64 code for signed less than (<)")
 @given("stdin")
 int main() {
     return 12 < 3;
@@ -127,7 +127,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for equality (==)")
+@test("It should generate arm64 code for equality (==)")
 @given("stdin")
 int main() {
     return 12 == 3;
@@ -151,7 +151,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for inequality (!=)")
+@test("It should generate arm64 code for inequality (!=)")
 @given("stdin")
 int main() {
     return 12 != 3;
@@ -175,7 +175,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for unsigned division")
+@test("It should generate arm64 code for unsigned division")
 @given("stdin")
 unsigned int main() {
     return 10u / 3u;
@@ -198,7 +198,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for signed modulo")
+@test("It should generate arm64 code for signed modulo")
 @given("stdin")
 int main(void) {
     return 10 % 3;
@@ -222,7 +222,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for unsigned modulo")
+@test("It should generate arm64 code for unsigned modulo")
 @given("stdin")
 unsigned int main(void) {
     return 10u % 3u;
@@ -246,7 +246,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for unary negation")
+@test("It should generate arm64 code for unary negation")
 @given("stdin")
 int main(void) {
     return -10;
@@ -268,7 +268,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for unary negation in expression")
+@test("It should generate arm64 code for unary negation in expression")
 @given("stdin")
 int main(void) {
     return -1 + 2;
@@ -292,7 +292,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for signed less than or equal (<=)")
+@test("It should generate arm64 code for signed less than or equal (<=)")
 @given("stdin")
 int main() {
     return 12 <= 3;
@@ -316,7 +316,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for signed greater than or equal (>=)")
+@test("It should generate arm64 code for signed greater than or equal (>=)")
 @given("stdin")
 int main() {
     return 12 >= 3;
@@ -654,7 +654,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for a logical-and expression")
+@test("It should generate arm64 code for a logical-and expression")
 @given("stdin")
 int foo(int a, int b) {
     return a && b;
@@ -672,14 +672,14 @@ _foo:
     str w0, [sp, #0]
     str w1, [sp, #4]
     ldr w9, [sp, #0]
-    cbz w9, .L1
+    cbz w9, L1
     ldr w9, [sp, #4]
     cmp w9, #0
     cset w10, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w10, #0
-.L1_end:
+L1_end:
     mov w0, w10
     add sp, sp, #16
     ldp x29, x30, [sp], #16
@@ -687,7 +687,7 @@ _foo:
 
 @endtest
 
-@test("It should generate target arm64 code for a left-associative logical-and chain")
+@test("It should generate arm64 code for a left-associative logical-and chain")
 @given("stdin")
 int foo(int a, int b, int c) {
     return a && b && c;
@@ -706,22 +706,22 @@ _foo:
     str w1, [sp, #4]
     str w2, [sp, #8]
     ldr w9, [sp, #0]
-    cbz w9, .L1
+    cbz w9, L1
     ldr w9, [sp, #4]
     cmp w9, #0
     cset w10, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w10, #0
-.L1_end:
-    cbz w10, .L2
+L1_end:
+    cbz w10, L2
     ldr w9, [sp, #8]
     cmp w9, #0
     cset w10, ne
-    b .L2_end
-.L2:
+    b L2_end
+L2:
     mov w10, #0
-.L2_end:
+L2_end:
     mov w0, w10
     add sp, sp, #16
     ldp x29, x30, [sp], #16
@@ -729,7 +729,7 @@ _foo:
 
 @endtest
 
-@test("It should generate target arm64 code for a right-nested logical-and expression")
+@test("It should generate arm64 code for a right-nested logical-and expression")
 @given("stdin")
 int foo(int a, int b, int c) {
     return a && (b && c);
@@ -748,22 +748,22 @@ _foo:
     str w1, [sp, #4]
     str w2, [sp, #8]
     ldr w9, [sp, #0]
-    cbz w9, .L1
+    cbz w9, L1
     ldr w9, [sp, #4]
-    cbz w9, .L2
+    cbz w9, L2
     ldr w9, [sp, #8]
     cmp w9, #0
     cset w10, ne
-    b .L2_end
-.L2:
+    b L2_end
+L2:
     mov w10, #0
-.L2_end:
+L2_end:
     cmp w10, #0
     cset w9, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w9, #0
-.L1_end:
+L1_end:
     mov w0, w9
     add sp, sp, #16
     ldp x29, x30, [sp], #16
@@ -771,7 +771,7 @@ _foo:
 
 @endtest
 
-@test("It should generate target arm64 code for a logical-and expression used in arithmetic")
+@test("It should generate arm64 code for a logical-and expression used in arithmetic")
 @given("stdin")
 int foo(int a, int b) {
     return (a && b) + 10;
@@ -789,14 +789,14 @@ _foo:
     str w0, [sp, #0]
     str w1, [sp, #4]
     ldr w9, [sp, #0]
-    cbz w9, .L1
+    cbz w9, L1
     ldr w9, [sp, #4]
     cmp w9, #0
     cset w10, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w10, #0
-.L1_end:
+L1_end:
     mov w9, #10
     add w11, w10, w9
     mov w0, w11
@@ -831,7 +831,7 @@ _foo:
     ldr w13, [sp, #0]
     ldr w14, [sp, #0]
     ldr w15, [sp, #4]
-    cbz w15, .L1
+    cbz w15, L1
     ldr w15, [sp, #8]
     str w9, [sp, #12]
     ldr w9, [sp, #8]
@@ -839,12 +839,12 @@ _foo:
     add w10, w15, w9
     cmp w10, #0
     cset w9, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     str w9, [sp, #12]
     str w10, [sp, #16]
     mov w9, #0
-.L1_end:
+L1_end:
     add w10, w14, w9
     add w9, w13, w10
     add w10, w12, w9
@@ -860,7 +860,7 @@ _foo:
 
 @endtest
 
-@test("It should generate target arm64 code for a function call in the right operand of a logical-and expression")
+@test("It should generate arm64 code for a function call in the right operand of a logical-and expression")
 @given("stdin")
 int bar(int x) {
     return x + 1;
@@ -895,7 +895,7 @@ _foo:
     str w1, [sp, #4]
     ldr w9, [sp, #4]
     ldr w10, [sp, #0]
-    cbz w10, .L1
+    cbz w10, L1
     ldr w10, [sp, #0]
     mov w0, w10
     sub sp, sp, #16
@@ -906,10 +906,10 @@ _foo:
     mov w10, w0
     cmp w10, #0
     cset w11, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w11, #0
-.L1_end:
+L1_end:
     add w10, w9, w11
     mov w0, w10
     add sp, sp, #16
@@ -918,7 +918,7 @@ _foo:
 
 @endtest
 
-@test("It should generate target arm64 code for a logical-or expression")
+@test("It should generate arm64 code for a logical-or expression")
 @given("stdin")
 int foo(int a, int b) {
     return a || b;
@@ -936,14 +936,14 @@ _foo:
     str w0, [sp, #0]
     str w1, [sp, #4]
     ldr w9, [sp, #0]
-    cbnz w9, .L1
+    cbnz w9, L1
     ldr w9, [sp, #4]
     cmp w9, #0
     cset w10, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w10, #1
-.L1_end:
+L1_end:
     mov w0, w10
     add sp, sp, #16
     ldp x29, x30, [sp], #16
@@ -951,7 +951,7 @@ _foo:
 
 @endtest
 
-@test("It should generate target arm64 code for a left-associative logical-or chain")
+@test("It should generate arm64 code for a left-associative logical-or chain")
 @given("stdin")
 int foo(int a, int b, int c) {
     return a || b || c;
@@ -970,22 +970,22 @@ _foo:
     str w1, [sp, #4]
     str w2, [sp, #8]
     ldr w9, [sp, #0]
-    cbnz w9, .L1
+    cbnz w9, L1
     ldr w9, [sp, #4]
     cmp w9, #0
     cset w10, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w10, #1
-.L1_end:
-    cbnz w10, .L2
+L1_end:
+    cbnz w10, L2
     ldr w9, [sp, #8]
     cmp w9, #0
     cset w10, ne
-    b .L2_end
-.L2:
+    b L2_end
+L2:
     mov w10, #1
-.L2_end:
+L2_end:
     mov w0, w10
     add sp, sp, #16
     ldp x29, x30, [sp], #16
@@ -993,7 +993,7 @@ _foo:
 
 @endtest
 
-@test("It should generate target arm64 code for a right-nested logical-or expression")
+@test("It should generate arm64 code for a right-nested logical-or expression")
 @given("stdin")
 int foo(int a, int b, int c) {
     return a || (b || c);
@@ -1012,22 +1012,22 @@ _foo:
     str w1, [sp, #4]
     str w2, [sp, #8]
     ldr w9, [sp, #0]
-    cbnz w9, .L1
+    cbnz w9, L1
     ldr w9, [sp, #4]
-    cbnz w9, .L2
+    cbnz w9, L2
     ldr w9, [sp, #8]
     cmp w9, #0
     cset w10, ne
-    b .L2_end
-.L2:
+    b L2_end
+L2:
     mov w10, #1
-.L2_end:
+L2_end:
     cmp w10, #0
     cset w9, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w9, #1
-.L1_end:
+L1_end:
     mov w0, w9
     add sp, sp, #16
     ldp x29, x30, [sp], #16
@@ -1035,7 +1035,7 @@ _foo:
 
 @endtest
 
-@test("It should generate target arm64 code for a logical-or expression used in arithmetic")
+@test("It should generate arm64 code for a logical-or expression used in arithmetic")
 @given("stdin")
 int foo(int a, int b) {
     return (a || b) + 10;
@@ -1053,14 +1053,14 @@ _foo:
     str w0, [sp, #0]
     str w1, [sp, #4]
     ldr w9, [sp, #0]
-    cbnz w9, .L1
+    cbnz w9, L1
     ldr w9, [sp, #4]
     cmp w9, #0
     cset w10, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w10, #1
-.L1_end:
+L1_end:
     mov w9, #10
     add w11, w10, w9
     mov w0, w11
@@ -1095,7 +1095,7 @@ _foo:
     ldr w13, [sp, #0]
     ldr w14, [sp, #0]
     ldr w15, [sp, #4]
-    cbnz w15, .L1
+    cbnz w15, L1
     ldr w15, [sp, #8]
     str w9, [sp, #12]
     ldr w9, [sp, #8]
@@ -1103,12 +1103,12 @@ _foo:
     add w10, w15, w9
     cmp w10, #0
     cset w9, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     str w9, [sp, #12]
     str w10, [sp, #16]
     mov w9, #1
-.L1_end:
+L1_end:
     add w10, w14, w9
     add w9, w13, w10
     add w10, w12, w9
@@ -1124,7 +1124,7 @@ _foo:
 
 @endtest
 
-@test("It should generate target arm64 code for a function call in the right operand of a logical-or expression")
+@test("It should generate arm64 code for a function call in the right operand of a logical-or expression")
 @given("stdin")
 int bar(int x) {
     return x + 1;
@@ -1159,7 +1159,7 @@ _foo:
     str w1, [sp, #4]
     ldr w9, [sp, #4]
     ldr w10, [sp, #0]
-    cbnz w10, .L1
+    cbnz w10, L1
     ldr w10, [sp, #0]
     mov w0, w10
     sub sp, sp, #16
@@ -1170,10 +1170,10 @@ _foo:
     mov w10, w0
     cmp w10, #0
     cset w11, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w11, #1
-.L1_end:
+L1_end:
     add w10, w9, w11
     mov w0, w10
     add sp, sp, #16
@@ -1182,7 +1182,7 @@ _foo:
 
 @endtest
 
-@test("It should generate target arm64 code for logical-or with a logical-and left operand")
+@test("It should generate arm64 code for logical-or with a logical-and left operand")
 @given("stdin")
 int foo(int a, int b, int c) {
     return a && b || c;
@@ -1201,22 +1201,22 @@ _foo:
     str w1, [sp, #4]
     str w2, [sp, #8]
     ldr w9, [sp, #0]
-    cbz w9, .L1
+    cbz w9, L1
     ldr w9, [sp, #4]
     cmp w9, #0
     cset w10, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w10, #0
-.L1_end:
-    cbnz w10, .L2
+L1_end:
+    cbnz w10, L2
     ldr w9, [sp, #8]
     cmp w9, #0
     cset w10, ne
-    b .L2_end
-.L2:
+    b L2_end
+L2:
     mov w10, #1
-.L2_end:
+L2_end:
     mov w0, w10
     add sp, sp, #16
     ldp x29, x30, [sp], #16
@@ -1565,7 +1565,7 @@ _main:
     str x12, [sp, #16]
     add x12, x9, x10
     ldr x9, [sp, #0]
-    cbz x9, .L1
+    cbz x9, L1
     ldr x9, [sp, #0]
     mov x10, #8
     str x13, [sp, #24]
@@ -1575,11 +1575,11 @@ _main:
     cset w10, gt
     cmp w10, #0
     cset w9, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     str x13, [sp, #24]
     mov w9, #0
-.L1_end:
+L1_end:
     sxtw x9, w9
     add x10, x12, x9
     add x9, x11, x10

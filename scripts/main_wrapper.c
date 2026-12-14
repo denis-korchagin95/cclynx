@@ -2,9 +2,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-extern int _main(void);
+extern int EXAMPLE_MAIN(void);
 
-int main(int argc, char * argv[])
+int WRAPPER_MAIN(int argc, char * argv[])
 {
     if (argc != 2) {
         fprintf(stderr, "usage: %s <expected>\n", argv[0]);
@@ -12,7 +12,7 @@ int main(int argc, char * argv[])
     }
 
     uint32_t expected = (uint32_t) strtoll(argv[1], NULL, 10);
-    uint32_t actual = (uint32_t) _main();
+    uint32_t actual = (uint32_t) EXAMPLE_MAIN();
 
     if (actual != expected) {
         fprintf(stderr, "got %d (unsigned %u)", (int) (int32_t) actual, (unsigned int) actual);

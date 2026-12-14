@@ -1,4 +1,4 @@
-@test("It should generate target arm64 code on return integer constant")
+@test("It should generate arm64 code on return integer constant")
 @given("stdin")
 int main() {
     return 7;
@@ -19,7 +19,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code on return 32-bit integer constant")
+@test("It should generate arm64 code on return 32-bit integer constant")
 @given("stdin")
 int main() {
     return 100000;

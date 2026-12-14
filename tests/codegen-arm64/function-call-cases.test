@@ -1,4 +1,4 @@
-@test("It should generate target arm64 code for simple function call without parameters")
+@test("It should generate arm64 code for simple function call without parameters")
 @given("stdin")
 int foo(void) {
     return 7;
@@ -31,7 +31,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for function call with 1 argument")
+@test("It should generate arm64 code for function call with 1 argument")
 @given("stdin")
 int identity(int a) {
     return a;
@@ -69,7 +69,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for function call with 2 arguments")
+@test("It should generate arm64 code for function call with 2 arguments")
 @given("stdin")
 int add(int a, int b) {
     return a + b;
@@ -112,7 +112,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for function call with 3 arguments")
+@test("It should generate arm64 code for function call with 3 arguments")
 @given("stdin")
 int foo(int a, int b, int c) {
     return a + b + c;
@@ -160,7 +160,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for function call in expression")
+@test("It should generate arm64 code for function call in expression")
 @given("stdin")
 int foo(void) {
     return 7;
@@ -199,7 +199,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for logical-or and logical-and expressions as function call arguments")
+@test("It should generate arm64 code for logical-or and logical-and expressions as function call arguments")
 @given("stdin")
 int f(int a, int b) {
     return a + b;
@@ -237,23 +237,23 @@ _main:
     str w9, [sp, #0]
     mov w9, #1
     ldr w10, [sp, #0]
-    cbnz w10, .L1
+    cbnz w10, L1
     mov w10, #0
     cmp w10, #0
     cset w11, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w11, #1
-.L1_end:
+L1_end:
     ldr w10, [sp, #0]
-    cbz w10, .L2
+    cbz w10, L2
     mov w10, #0
     cmp w10, #0
     cset w12, ne
-    b .L2_end
-.L2:
+    b L2_end
+L2:
     mov w12, #0
-.L2_end:
+L2_end:
     mov w1, w12
     mov w0, w11
     sub sp, sp, #16

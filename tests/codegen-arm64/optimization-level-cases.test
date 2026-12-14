@@ -21,10 +21,10 @@ _main:
     mov w9, #4
     str w9, [sp, #0]
     mov w9, #0
-    cbz w9, .L1
+    cbz w9, L1
     mov w9, #50
     str w9, [sp, #0]
-.L1:
+L1:
     ldr w9, [sp, #0]
     mov w0, w9
     add sp, sp, #16

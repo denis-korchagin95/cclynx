@@ -3,18 +3,134 @@
 set -e
 
 CCLYNX="./bin/cclynx"
-AS="aarch64-linux-gnu-as"
-GCC="aarch64-linux-gnu-gcc"
-QEMU="qemu-aarch64"
-QEMU_FLAGS="-L /usr/aarch64-linux-gnu"
+TARGET="aarch64-linux-gnu"
 WRAPPER="./scripts/main_wrapper.c"
+BARE_METAL_DIR="./scripts/bare-metal"
 RUN_TIMEOUT="${RUN_TIMEOUT:-10}"
+
+groups=()
+for arg in "$@"; do
+    case "$arg" in
+        --target=*)
+            TARGET="${arg#--target=}"
+            ;;
+        *)
+            groups+=("$arg")
+            ;;
+    esac
+done
+
+case "$TARGET" in
+    aarch64-linux-gnu)
+        CCLYNX_FLAGS="--target=$TARGET -fsigned-char"
+        ;;
+    aarch64-none-elf)
+        CCLYNX_FLAGS="--target=$TARGET -fsigned-char"
+        ;;
+    arm64-apple-darwin)
+        CCLYNX_FLAGS="--target=$TARGET"
+        if [ "$(uname -s)" != "Darwin" ] || [ "$(uname -m)" != "arm64" ]; then
+            echo "ERROR: examples for $TARGET run natively and need a macOS arm64 host"
+            exit 1
+        fi
+        ;;
+    *)
+        echo "ERROR: unsupported target '$TARGET', supported: aarch64-linux-gnu, aarch64-none-elf, arm64-apple-darwin"
+        exit 1
+        ;;
+esac
+
 TMPDIR=$(mktemp -d)
 
 trap "rm -rf $TMPDIR" EXIT
 
 # no core dumps from crashing examples
 ulimit -c 0
+
+run_with_timeout() {
+    if command -v timeout > /dev/null; then
+        timeout -k 2 "$RUN_TIMEOUT" "$@"
+    else
+        perl -e 'alarm shift; exec @ARGV or exit 127' "$RUN_TIMEOUT" "$@"
+    fi
+}
+
+is_timeout_status() {
+    [ "$1" -eq 124 ] || [ "$1" -eq 137 ] || [ "$1" -eq 142 ]
+}
+
+assemble() {
+    local asm_file="$1" obj_file="$2"
+
+    case "$TARGET" in
+        aarch64-linux-gnu|aarch64-none-elf)
+            aarch64-linux-gnu-as -o "$obj_file" "$asm_file"
+            ;;
+        arm64-apple-darwin)
+            cc -arch arm64 -c -o "$obj_file" "$asm_file"
+            ;;
+    esac
+}
+
+prepare() {
+    case "$TARGET" in
+        aarch64-linux-gnu)
+            aarch64-linux-gnu-gcc -DWRAPPER_MAIN=main -DEXAMPLE_MAIN=example_main \
+                -c -o "$TMPDIR/wrapper.o" "$WRAPPER"
+            ;;
+        aarch64-none-elf)
+            aarch64-linux-gnu-gcc -std=c11 -O0 -Wall -Wextra -pedantic -ffreestanding -nostdlib -mgeneral-regs-only -mstrict-align \
+                    -c -o "$TMPDIR/wrapper.o" "$BARE_METAL_DIR/main_wrapper.c" \
+                && aarch64-linux-gnu-as -o "$TMPDIR/start.o" "$BARE_METAL_DIR/start.s"
+            ;;
+        arm64-apple-darwin)
+            cc -arch arm64 -DWRAPPER_MAIN=wrapper_main -DEXAMPLE_MAIN=main \
+                -c -o "$TMPDIR/wrapper.o" "$WRAPPER"
+            ;;
+    esac
+}
+
+link() {
+    local obj_file="$1" bin_file="$2"
+
+    case "$TARGET" in
+        aarch64-linux-gnu)
+            aarch64-linux-gnu-objcopy --redefine-sym main=example_main "$obj_file" \
+                && aarch64-linux-gnu-gcc -static -o "$bin_file" "$TMPDIR/wrapper.o" "$obj_file"
+            ;;
+        aarch64-none-elf)
+            aarch64-linux-gnu-ld -T "$BARE_METAL_DIR/link.ld" -nostdlib \
+                -o "$bin_file" "$TMPDIR/start.o" "$TMPDIR/wrapper.o" "$obj_file"
+            ;;
+        arm64-apple-darwin)
+            cc -arch arm64 -Wl,-e,_wrapper_main -o "$bin_file" "$TMPDIR/wrapper.o" "$obj_file"
+            ;;
+    esac
+}
+
+run() {
+    local bin_file="$1" expected="$2"
+
+    case "$TARGET" in
+        aarch64-linux-gnu)
+            run_with_timeout qemu-aarch64 -L /usr/aarch64-linux-gnu "$bin_file" "$expected"
+            ;;
+        aarch64-none-elf)
+            run_with_timeout qemu-system-aarch64 -M virt -cpu cortex-a57 -m 128M \
+                -display none -monitor none -serial stdio \
+                -semihosting-config "enable=on,target=native,arg=example,arg=$expected" \
+                -kernel "$bin_file" 2>&1
+            ;;
+        arm64-apple-darwin)
+            run_with_timeout "$bin_file" "$expected"
+            ;;
+    esac
+}
+
+if ! prepare 2>&1; then
+    echo "ERROR: failed to build the wrapper for $TARGET"
+    exit 1
+fi
 
 passed=0
 failed=0
@@ -23,7 +139,7 @@ errors=0
 EXAMPLES_DIR="./examples"
 
 roots=()
-for group in "$@"; do
+for group in ${groups[@]+"${groups[@]}"}; do
     if [ ! -d "$EXAMPLES_DIR/$group" ]; then
         echo "ERROR: no example group '$group' in $EXAMPLES_DIR"
         exit 1
@@ -33,6 +149,9 @@ done
 if [ "${#roots[@]}" -eq 0 ]; then
     roots=("$EXAMPLES_DIR")
 fi
+
+echo "Target: $TARGET"
+echo ""
 
 current_group=""
 
@@ -66,46 +185,46 @@ while IFS= read -r src <&3; do
     # step 1: compile with cclynx (strip the header line first)
     stripped_file="$TMPDIR/${filename}"
     tail -n +2 "$src" > "$stripped_file"
-    if ! $CCLYNX "$stripped_file" > "$asm_file" 2> "$TMPDIR/cclynx_stderr.txt"; then
+    if ! $CCLYNX $CCLYNX_FLAGS "$stripped_file" > "$asm_file" 2> "$TMPDIR/cclynx_stderr.txt"; then
         printf '\t%s\n' "ERROR: $filename — cclynx compilation failed: $(cat "$TMPDIR/cclynx_stderr.txt")"
         errors=$((errors + 1))
         continue
     fi
 
-    # step 2: assemble with aarch64 assembler
-    if ! $AS -o "$obj_file" "$asm_file" 2>&1; then
+    # step 2: assemble with the target assembler
+    if ! assemble "$asm_file" "$obj_file" 2>&1; then
         printf '\t%s\n' "ERROR: $filename — assembler rejected output"
         errors=$((errors + 1))
         continue
     fi
 
-    # step 3: link with the wrapper, run, and compare all 32 bits of the result
-    if ! $GCC -static -o "$bin_file" "$WRAPPER" "$obj_file" 2>&1; then
+    # step 3: link with the target wrapper, run, and compare all 32 bits of the result
+    if ! link "$obj_file" "$bin_file" 2>&1; then
         printf '\t%s\n' "ERROR: $filename — linking failed"
         errors=$((errors + 1))
         continue
     fi
 
     set +e
-    timeout -k 2 "$RUN_TIMEOUT" $QEMU $QEMU_FLAGS "$bin_file" "$expected" 2>"$TMPDIR/stderr.txt"
+    run "$bin_file" "$expected" > "$TMPDIR/output.txt" 2>&1
     status=$?
     set -e
 
     if [ "$status" -eq 0 ]; then
         printf '\t%s\n' "PASS (expected $expected): $filename"
         passed=$((passed + 1))
-    elif [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+    elif is_timeout_status "$status"; then
         printf '\t%s\n' "FAIL (expected $expected, timed out after ${RUN_TIMEOUT}s): $filename"
         failed=$((failed + 1))
     else
-        stderr_output=$(cat "$TMPDIR/stderr.txt")
-        printf '\t%s\n' "FAIL (expected $expected, ${stderr_output:-crashed}): $filename"
+        output=$(cat "$TMPDIR/output.txt")
+        printf '\t%s\n' "FAIL (expected $expected, ${output:-crashed}): $filename"
         failed=$((failed + 1))
     fi
 done 3< <(find "${roots[@]}" -type f -name '*.c' | sort)
 
 echo ""
-echo "Results: $passed passed, $failed failed, $errors errors"
+echo "Results ($TARGET): $passed passed, $failed failed, $errors errors"
 
 if [ "$failed" -gt 0 ] || [ "$errors" -gt 0 ]; then
     exit 1

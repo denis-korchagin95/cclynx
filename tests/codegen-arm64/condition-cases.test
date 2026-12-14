@@ -1,4 +1,4 @@
-@test("It should generate target arm64 code for if statement with constant false expression")
+@test("It should generate arm64 code for if statement with constant false expression")
 @given("stdin")
 int main() {
     int i;
@@ -21,10 +21,10 @@ _main:
     mov w9, #4
     str w9, [sp, #0]
     mov w9, #0
-    cbz w9, .L1
+    cbz w9, L1
     mov w9, #50
     str w9, [sp, #0]
-.L1:
+L1:
     ldr w9, [sp, #0]
     mov w0, w9
     add sp, sp, #16
@@ -33,7 +33,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for if statement with constant true expression")
+@test("It should generate arm64 code for if statement with constant true expression")
 @given("stdin")
 int main() {
     int i;
@@ -56,10 +56,10 @@ _main:
     mov w9, #4
     str w9, [sp, #0]
     mov w9, #1
-    cbz w9, .L1
+    cbz w9, L1
     mov w9, #50
     str w9, [sp, #0]
-.L1:
+L1:
     ldr w9, [sp, #0]
     mov w0, w9
     add sp, sp, #16
@@ -68,7 +68,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for if statement with empty expression statement")
+@test("It should generate arm64 code for if statement with empty expression statement")
 @given("stdin")
 int main() {
     if (0);
@@ -84,9 +84,9 @@ _main:
     stp x29, x30, [sp, -16]!
     mov x29, sp
     mov w9, #0
-    cbz w9, .L1
+    cbz w9, L1
     nop
-.L1:
+L1:
     mov w9, #0
     mov w0, w9
     ldp x29, x30, [sp], #16
@@ -94,7 +94,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for if statement with empty compound statement")
+@test("It should generate arm64 code for if statement with empty compound statement")
 @given("stdin")
 int main() {
     if (0) {
@@ -111,9 +111,9 @@ _main:
     stp x29, x30, [sp, -16]!
     mov x29, sp
     mov w9, #0
-    cbz w9, .L1
+    cbz w9, L1
     nop
-.L1:
+L1:
     mov w9, #0
     mov w0, w9
     ldp x29, x30, [sp], #16
@@ -121,7 +121,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for if statement with relational expression <")
+@test("It should generate arm64 code for if statement with relational expression <")
 @given("stdin")
 int main() {
     int i;
@@ -146,12 +146,12 @@ _main:
     ldr w9, [sp, #0]
     mov w10, #10
     cmp w9, w10
-    b.ge .L1
+    b.ge L1
     ldr w9, [sp, #0]
     mov w10, #1
     add w11, w9, w10
     str w11, [sp, #0]
-.L1:
+L1:
     ldr w9, [sp, #0]
     mov w0, w9
     add sp, sp, #16
@@ -160,7 +160,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for if statement with relational expression >")
+@test("It should generate arm64 code for if statement with relational expression >")
 @given("stdin")
 int main() {
     int i;
@@ -185,12 +185,12 @@ _main:
     ldr w9, [sp, #0]
     mov w10, #1
     cmp w9, w10
-    b.le .L1
+    b.le L1
     ldr w9, [sp, #0]
     mov w10, #1
     sub w11, w9, w10
     str w11, [sp, #0]
-.L1:
+L1:
     ldr w9, [sp, #0]
     mov w0, w9
     add sp, sp, #16
@@ -199,7 +199,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for if statement with equality expression ==")
+@test("It should generate arm64 code for if statement with equality expression ==")
 @given("stdin")
 int main() {
     int i;
@@ -224,12 +224,12 @@ _main:
     ldr w9, [sp, #0]
     mov w10, #0
     cmp w9, w10
-    b.ne .L1
+    b.ne L1
     ldr w9, [sp, #0]
     mov w10, #7
     add w11, w9, w10
     str w11, [sp, #0]
-.L1:
+L1:
     ldr w9, [sp, #0]
     mov w0, w9
     add sp, sp, #16
@@ -238,7 +238,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for if statement with equality expression !=")
+@test("It should generate arm64 code for if statement with equality expression !=")
 @given("stdin")
 int main() {
     int i;
@@ -263,12 +263,12 @@ _main:
     ldr w9, [sp, #0]
     mov w10, #3
     cmp w9, w10
-    b.eq .L1
+    b.eq L1
     ldr w9, [sp, #0]
     mov w10, #1
     sub w11, w9, w10
     str w11, [sp, #0]
-.L1:
+L1:
     ldr w9, [sp, #0]
     mov w0, w9
     add sp, sp, #16
@@ -277,7 +277,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for if statement with else statement")
+@test("It should generate arm64 code for if statement with else statement")
 @given("stdin")
 int main() {
     int i;
@@ -302,18 +302,18 @@ _main:
     mov w9, #10
     str w9, [sp, #0]
     mov w9, #0
-    cbz w9, .L1
+    cbz w9, L1
     ldr w9, [sp, #0]
     mov w10, #1
     sub w11, w9, w10
     str w11, [sp, #0]
-    b .L2
-.L1:
+    b L2
+L1:
     ldr w9, [sp, #0]
     mov w10, #15
     mul w11, w9, w10
     str w11, [sp, #0]
-.L2:
+L2:
     ldr w9, [sp, #0]
     mov w0, w9
     add sp, sp, #16
@@ -322,7 +322,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for if statement with empty compound statement for else")
+@test("It should generate arm64 code for if statement with empty compound statement for else")
 @given("stdin")
 int main() {
     int i;
@@ -346,15 +346,15 @@ _main:
     mov w9, #10
     str w9, [sp, #0]
     mov w9, #0
-    cbz w9, .L1
+    cbz w9, L1
     ldr w9, [sp, #0]
     mov w10, #1
     sub w11, w9, w10
     str w11, [sp, #0]
-    b .L2
-.L1:
+    b L2
+L1:
     nop
-.L2:
+L2:
     ldr w9, [sp, #0]
     mov w0, w9
     add sp, sp, #16
@@ -363,7 +363,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for if statement with empty expression statement for else")
+@test("It should generate arm64 code for if statement with empty expression statement for else")
 @given("stdin")
 int main() {
     int i;
@@ -387,15 +387,15 @@ _main:
     mov w9, #10
     str w9, [sp, #0]
     mov w9, #0
-    cbz w9, .L1
+    cbz w9, L1
     ldr w9, [sp, #0]
     mov w10, #1
     sub w11, w9, w10
     str w11, [sp, #0]
-    b .L2
-.L1:
+    b L2
+L1:
     nop
-.L2:
+L2:
     ldr w9, [sp, #0]
     mov w0, w9
     add sp, sp, #16
@@ -434,13 +434,13 @@ _main:
     ldr w9, [sp, #0]
     ldr w10, [sp, #4]
     cmp w9, w10
-    b.hs .L1
+    b.hs L1
     mov w9, #1
     mov w0, w9
     add sp, sp, #16
     ldp x29, x30, [sp], #16
     ret
-.L1:
+L1:
     mov w9, #0
     mov w0, w9
     add sp, sp, #16
@@ -478,13 +478,13 @@ _main:
     ldr w9, [sp, #0]
     ldr w10, [sp, #4]
     cmp w9, w10
-    b.ls .L1
+    b.ls L1
     mov w9, #1
     mov w0, w9
     add sp, sp, #16
     ldp x29, x30, [sp], #16
     ret
-.L1:
+L1:
     mov w9, #0
     mov w0, w9
     add sp, sp, #16
@@ -493,7 +493,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code with early return inside if statement")
+@test("It should generate arm64 code with early return inside if statement")
 @given("stdin")
 int main() {
     int x;
@@ -518,13 +518,13 @@ _main:
     ldr w9, [sp, #0]
     mov w10, #100
     cmp w9, w10
-    b.le .L1
+    b.le L1
     mov w9, #1
     mov w0, w9
     add sp, sp, #16
     ldp x29, x30, [sp], #16
     ret
-.L1:
+L1:
     ldr w9, [sp, #0]
     mov w0, w9
     add sp, sp, #16
@@ -533,7 +533,7 @@ _main:
 
 @endtest
 
-@test("It should generate target arm64 code for if statement with logical-and condition")
+@test("It should generate arm64 code for if statement with logical-and condition")
 @given("stdin")
 int foo(int a, int b) {
     if (a && b) {
@@ -554,21 +554,21 @@ _foo:
     str w0, [sp, #0]
     str w1, [sp, #4]
     ldr w9, [sp, #0]
-    cbz w9, .L2
+    cbz w9, L2
     ldr w9, [sp, #4]
     cmp w9, #0
     cset w10, ne
-    b .L2_end
-.L2:
+    b L2_end
+L2:
     mov w10, #0
-.L2_end:
-    cbz w10, .L1
+L2_end:
+    cbz w10, L1
     mov w9, #1
     mov w0, w9
     add sp, sp, #16
     ldp x29, x30, [sp], #16
     ret
-.L1:
+L1:
     mov w9, #0
     mov w0, w9
     add sp, sp, #16
@@ -577,7 +577,7 @@ _foo:
 
 @endtest
 
-@test("It should generate target arm64 code for if statement with logical-or condition")
+@test("It should generate arm64 code for if statement with logical-or condition")
 @given("stdin")
 int foo(int a, int b) {
     if (a || b) {
@@ -598,21 +598,21 @@ _foo:
     str w0, [sp, #0]
     str w1, [sp, #4]
     ldr w9, [sp, #0]
-    cbnz w9, .L2
+    cbnz w9, L2
     ldr w9, [sp, #4]
     cmp w9, #0
     cset w10, ne
-    b .L2_end
-.L2:
+    b L2_end
+L2:
     mov w10, #1
-.L2_end:
-    cbz w10, .L1
+L2_end:
+    cbz w10, L1
     mov w9, #1
     mov w0, w9
     add sp, sp, #16
     ldp x29, x30, [sp], #16
     ret
-.L1:
+L1:
     mov w9, #0
     mov w0, w9
     add sp, sp, #16
@@ -718,13 +718,13 @@ _main:
     ldr x9, [sp, #0]
     ldr x10, [sp, #8]
     cmp x9, x10
-    b.le .L1
+    b.le L1
     mov w9, #1
     mov w0, w9
     add sp, sp, #16
     ldp x29, x30, [sp], #16
     ret
-.L1:
+L1:
     mov w9, #0
     mov w0, w9
     add sp, sp, #16
@@ -762,13 +762,13 @@ _main:
     ldr x9, [sp, #0]
     ldr x10, [sp, #8]
     cmp x9, x10
-    b.hi .L1
+    b.hi L1
     mov w9, #1
     mov w0, w9
     add sp, sp, #16
     ldp x29, x30, [sp], #16
     ret
-.L1:
+L1:
     mov w9, #0
     mov w0, w9
     add sp, sp, #16
@@ -835,13 +835,13 @@ _main:
     mov x9, #1
     str x9, [sp, #0]
     ldr x9, [sp, #0]
-    cbz x9, .L1
+    cbz x9, L1
     mov w9, #1
     mov w0, w9
     add sp, sp, #16
     ldp x29, x30, [sp], #16
     ret
-.L1:
+L1:
     mov w9, #0
     mov w0, w9
     add sp, sp, #16
@@ -903,14 +903,14 @@ _main:
     mov x9, #2
     str x9, [sp, #8]
     ldr x9, [sp, #0]
-    cbz x9, .L1
+    cbz x9, L1
     ldr x9, [sp, #8]
     cmp x9, #0
     cset w10, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w10, #0
-.L1_end:
+L1_end:
     mov w0, w10
     add sp, sp, #16
     ldp x29, x30, [sp], #16
@@ -942,14 +942,14 @@ _main:
     mov x9, #2
     str x9, [sp, #8]
     ldr x9, [sp, #0]
-    cbnz x9, .L1
+    cbnz x9, L1
     ldr x9, [sp, #8]
     cmp x9, #0
     cset w10, ne
-    b .L1_end
-.L1:
+    b L1_end
+L1:
     mov w10, #1
-.L1_end:
+L1_end:
     mov w0, w10
     add sp, sp, #16
     ldp x29, x30, [sp], #16

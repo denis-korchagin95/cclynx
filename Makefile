@@ -41,7 +41,8 @@ OBJECTS+=ast.o
 OBJECTS+=parser.o
 OBJECTS+=binary_expression_parser.o
 OBJECTS+=ir.o
-OBJECTS+=target-arm64.o
+OBJECTS+=target.o
+OBJECTS+=codegen-arm64.o
 OBJECTS+=warning.o
 OBJECTS+=main.o
 OBJECTS+=source.o
@@ -63,19 +64,47 @@ test: clean build build-testers
 	jcunit --colors tests/
 
 UNAME_S := $(shell uname -s)
+UNAME_M := $(shell uname -m)
+
+NATIVE_EXAMPLE_TARGETS=arm64-apple-darwin
+DOCKER_EXAMPLE_TARGETS=aarch64-linux-gnu aarch64-none-elf
+
+ifdef TARGET
+TARGETS:=$(TARGET)
+endif
 
 ifeq ($(UNAME_S),Linux)
+TARGETS?=$(DOCKER_EXAMPLE_TARGETS)
 test-examples: build
-	./scripts/check-examples.sh $(EXAMPLES)
+	@status=0; \
+	for target in $(TARGETS); do \
+		./scripts/check-examples.sh --target=$$target $(EXAMPLES) || status=1; \
+		echo ""; \
+	done; \
+	exit $$status
 else
-test-examples: test-examples-docker
+ifeq ($(UNAME_S)-$(UNAME_M),Darwin-arm64)
+TARGETS?=$(NATIVE_EXAMPLE_TARGETS) $(DOCKER_EXAMPLE_TARGETS)
+else
+TARGETS?=$(DOCKER_EXAMPLE_TARGETS)
+endif
+test-examples: build
+	@status=0; \
+	for target in $(filter $(NATIVE_EXAMPLE_TARGETS),$(TARGETS)); do \
+		./scripts/check-examples.sh --target=$$target $(EXAMPLES) || status=1; \
+		echo ""; \
+	done; \
+	if [ -n "$(filter-out $(NATIVE_EXAMPLE_TARGETS),$(TARGETS))" ]; then \
+		$(MAKE) --no-print-directory test-examples-docker TARGETS="$(filter-out $(NATIVE_EXAMPLE_TARGETS),$(TARGETS))" || status=1; \
+	fi; \
+	exit $$status
 endif
 
 DOCKER=docker
 DOCKER_BASE_IMAGE=ubuntu:24.04
 DOCKER_IMAGE=cclynx-examples
 DOCKER_PLATFORM=linux/amd64
-DOCKER_PACKAGES=make gcc gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu qemu-user
+DOCKER_PACKAGES=make gcc gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu qemu-user qemu-system-arm
 
 docker-image:
 	printf 'FROM $(DOCKER_BASE_IMAGE)\nRUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $(DOCKER_PACKAGES) > /dev/null && rm -rf /var/lib/apt/lists/*\n' \
@@ -87,8 +116,7 @@ test-examples-docker: docker-image
 		cp -r /src /work; \
 		cd /work; \
 		make clean > /dev/null; \
-		make build; \
-		./scripts/check-examples.sh $(EXAMPLES)'
+		make --no-print-directory test-examples TARGETS="$(TARGETS)" EXAMPLES="$(EXAMPLES)"'
 
 test-all: test test-examples
 

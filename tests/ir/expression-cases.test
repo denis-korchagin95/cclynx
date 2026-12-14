@@ -441,6 +441,21 @@ OP_FUNC_END
 
 @endtest
 
+@test("It should fold a cast to plain 'char' as unsigned on aarch64-linux-gnu")
+@given("stdin")
+int main() {
+    return (char) 200;
+}
+@whenRun("./bin/cclynx", args="--emit-ir --target=aarch64-linux-gnu /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 200, t0
+OP_CAST t0, t1
+OP_RETURN t1
+OP_FUNC_END
+
+@endtest
+
 @test("It should generate IR code for a logical-and expression")
 @given("stdin")
 int main() {

@@ -15,7 +15,8 @@
 #include "parser.h"
 #include "warning.h"
 #include "ir.h"
-#include "target-arm64.h"
+#include "target.h"
+#include "codegen-arm64.h"
 #include "type.h"
 #include "version.h"
 
@@ -31,6 +32,8 @@ enum output_stage {
 const char * source_filename = NULL;
 enum output_stage output_stage = STAGE_ASM;
 struct warning_flags warning_flags;
+const struct target * target = NULL;
+bool is_char_signedness_given = false;
 bool is_char_default_signed = true;
 
 static void parse_options(int argc, const char * argv[]);
@@ -40,8 +43,9 @@ static void show_usage(const char * program_name, FILE * output);
 int main(const int argc, const char * argv[])
 {
     warning_init_default(&warning_flags);
+    target = target_default();
     parse_options(argc, argv);
-    type_init_char(is_char_default_signed);
+    type_init_char(is_char_signedness_given ? is_char_default_signed : target->is_char_signed);
 
     for (int i = 1; i < argc; ++i) {
         if (
@@ -125,8 +129,8 @@ int main(const int argc, const char * argv[])
     }
 
     struct codegen_context codegen_ctx;
-    codegen_context_init(&codegen_ctx);
-    target_arm64_generate(&codegen_ctx, &ir_program, stdout);
+    codegen_context_init(&codegen_ctx, target);
+    codegen_arm64_generate(&codegen_ctx, &ir_program, stdout);
 
 cleanup:
     ir_program_free(&ir_program);
@@ -201,12 +205,23 @@ void parse_options(const int argc, const char * argv[])
             continue;
         }
 
+        if (strncmp(arg, "--target=", sizeof("--target=") - 1) == 0) {
+            const char * triple = arg + sizeof("--target=") - 1;
+            target = target_find(triple);
+            if (target == NULL) {
+                cclynx_fatal_error("FATAL ERROR: unsupported target \"%s\", supported: %s\n", triple, target_supported_triples());
+            }
+            continue;
+        }
+
         if (strcmp(arg, "-fsigned-char") == 0) {
+            is_char_signedness_given = true;
             is_char_default_signed = true;
             continue;
         }
 
         if (strcmp(arg, "-funsigned-char") == 0) {
+            is_char_signedness_given = true;
             is_char_default_signed = false;
             continue;
         }
@@ -246,7 +261,8 @@ void show_usage(const char * program_name, FILE * output)
     fprintf(output, "\t-Wall\n\t    Enable all warnings.\n\n");
     fprintf(output, "\t-Wno-<name>\n\t    Disable a specific warning or category.\n\n");
     fprintf(output, "\t-Wtolerant\n\t    Suppress noisy warnings (signedness).\n\n");
-    fprintf(output, "\t-fsigned-char\n\t    Treat plain 'char' as signed (default).\n\n");
-    fprintf(output, "\t-funsigned-char\n\t    Treat plain 'char' as unsigned.\n\n");
+    fprintf(output, "\t--target=<triple>\n\t    Generate code for the target: %s (default: %s).\n\n", target_supported_triples(), target_default()->triple);
+    fprintf(output, "\t-fsigned-char\n\t    Treat plain 'char' as signed (default on arm64-apple-darwin).\n\n");
+    fprintf(output, "\t-funsigned-char\n\t    Treat plain 'char' as unsigned (default on aarch64-linux-gnu and aarch64-none-elf).\n\n");
     fprintf(output, "\t-Oas-is\n\t    Translate the program as written, without optimizations (default).\n\n");
 }

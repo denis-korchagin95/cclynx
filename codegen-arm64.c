@@ -2,7 +2,8 @@
 #include <string.h>
 #include <assert.h>
 
-#include "target-arm64.h"
+#include "target.h"
+#include "codegen-arm64.h"
 #include "ir.h"
 #include "identifier.h"
 #include "util.h"
@@ -163,7 +164,7 @@ static void push_reg(struct codegen_context * ctx, struct codegen_reg * reg)
     assert(ctx != NULL);
     assert(reg != NULL);
     if (ctx->reg_stack_pos >= CODEGEN_REG_STACK_SIZE) {
-        cclynx_fatal_error("FATAL ERROR: reg stack overflow for target arm64 generator\n");
+        cclynx_fatal_error("FATAL ERROR: reg stack overflow for arm64 code generator\n");
     }
     struct codegen_stack_entry * entry = &ctx->reg_stack[ctx->reg_stack_pos++];
     entry->kind = CODEGEN_STACK_ENTRY_REAL;
@@ -276,7 +277,7 @@ static struct codegen_reg * pop_reg(struct codegen_context * ctx)
 {
     assert(ctx != NULL);
     if (ctx->reg_stack_pos <= 0) {
-        cclynx_fatal_error("FATAL ERROR: reg stack underflow for target arm64 generator\n");
+        cclynx_fatal_error("FATAL ERROR: reg stack underflow for arm64 code generator\n");
     }
     struct codegen_stack_entry * entry = &ctx->reg_stack[ctx->reg_stack_pos - 1];
     if (entry->kind == CODEGEN_STACK_ENTRY_REAL) {
@@ -433,11 +434,11 @@ static void op_logical_head(struct codegen_context * ctx, FILE * output, struct 
     unsigned long long int label_id = instruction->op2->content.label_id;
 
     struct codegen_reg * op1_reg = pop_reg(ctx);
-    fprintf(output, "    %s %s, .L%llu\n", branch_mnemonic, op1_reg->name, label_id);
+    fprintf(output, "    %s %s, %s%llu\n", branch_mnemonic, op1_reg->name, ctx->target->private_label_prefix, label_id);
     free_reg(op1_reg);
 
     if (ctx->logical_stack_pos >= CODEGEN_LOGICAL_STACK_SIZE) {
-        cclynx_fatal_error("FATAL ERROR: logical expression nesting is too deep for target arm64 generator\n");
+        cclynx_fatal_error("FATAL ERROR: logical expression nesting is too deep for arm64 code generator\n");
     }
 
     struct codegen_logical_snapshot * snapshot = &ctx->logical_stack[ctx->logical_stack_pos++];
@@ -464,9 +465,9 @@ static void op_logical_tail(struct codegen_context * ctx, FILE * output, struct 
     fprintf(output, "    cmp %s, #0\n", op1_reg->name);
     fprintf(output, "    cset %s, ne\n", result_reg->name);
     free_reg(op1_reg);
-    fprintf(output, "    b .L%llu_end\n", label_id);
+    fprintf(output, "    b %s%llu_end\n", ctx->target->private_label_prefix, label_id);
 
-    fprintf(output, ".L%llu:\n", label_id);
+    fprintf(output, "%s%llu:\n", ctx->target->private_label_prefix, label_id);
 
     assert(ctx->reg_stack_pos == snapshot->reg_stack_pos);
 
@@ -488,7 +489,7 @@ static void op_logical_tail(struct codegen_context * ctx, FILE * output, struct 
     }
 
     fprintf(output, "    mov %s, #%d\n", result_reg->name, short_circuit_value);
-    fprintf(output, ".L%llu_end:\n", label_id);
+    fprintf(output, "%s%llu_end:\n", ctx->target->private_label_prefix, label_id);
 
     push_reg(ctx, result_reg);
 }
@@ -571,19 +572,68 @@ static void emit_compare_jump(struct codegen_context * ctx, FILE * output, const
     struct codegen_reg * op2_reg = pop_reg(ctx);
     struct codegen_reg * op1_reg = pop_reg(ctx);
     fprintf(output, "    cmp %s, %s\n", op1_reg->name, op2_reg->name);
-    fprintf(output, "    b.%s .L%llu\n", arm64_opcode_name(instruction->code, instruction->op1->type), instruction->result->content.label_id);
+    fprintf(output, "    b.%s %s%llu\n", arm64_opcode_name(instruction->code, instruction->op1->type), ctx->target->private_label_prefix, instruction->result->content.label_id);
     free_reg(op1_reg);
     free_reg(op2_reg);
 }
 
-void codegen_context_init(struct codegen_context * ctx)
+void codegen_context_init(struct codegen_context * ctx, const struct target * target)
 {
     assert(ctx != NULL);
+    assert(target != NULL);
+    assert(target->arch == TARGET_ARCH_ARM64);
     memset(ctx, 0, sizeof(struct codegen_context));
     memcpy(ctx->regs, initial_regs, sizeof(initial_regs));
+    ctx->target = target;
 }
 
-void target_arm64_generate(struct codegen_context * ctx, struct ir_program * program, FILE * file)
+static void emit_text_section(struct codegen_context * ctx, FILE * file)
+{
+    assert(ctx != NULL);
+    assert(file != NULL);
+
+    fprintf(file, ".text\n");
+    fprintf(file, ".align 2\n");
+    fprintf(file, "\n");
+}
+
+static void emit_function_begin(struct codegen_context * ctx, FILE * file, const char * name)
+{
+    assert(ctx != NULL);
+    assert(file != NULL);
+    assert(name != NULL);
+
+    const char * prefix = ctx->target->symbol_prefix;
+
+    fprintf(file, ".global %s%s\n", prefix, name);
+    if (ctx->target->object_format == TARGET_OBJECT_FORMAT_ELF) {
+        fprintf(file, ".type %s%s, %%function\n", prefix, name);
+    }
+    fprintf(file, "%s%s:\n", prefix, name);
+}
+
+static void emit_function_end(struct codegen_context * ctx, FILE * file, const char * name)
+{
+    assert(ctx != NULL);
+    assert(file != NULL);
+    assert(name != NULL);
+
+    if (ctx->target->object_format == TARGET_OBJECT_FORMAT_ELF) {
+        const char * prefix = ctx->target->symbol_prefix;
+        fprintf(file, ".size %s%s, .-%s%s\n", prefix, name, prefix, name);
+    }
+}
+
+static void emit_call(struct codegen_context * ctx, FILE * file, const char * name)
+{
+    assert(ctx != NULL);
+    assert(file != NULL);
+    assert(name != NULL);
+
+    fprintf(file, "    bl %s%s\n", ctx->target->symbol_prefix, name);
+}
+
+void codegen_arm64_generate(struct codegen_context * ctx, struct ir_program * program, FILE * file)
 {
     assert(ctx != NULL);
     assert(program != NULL);
@@ -592,9 +642,7 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
 
     ctx->output = file;
 
-    fprintf(file, ".text\n");
-    fprintf(file, ".align 2\n");
-    fprintf(file, "\n");
+    emit_text_section(ctx, file);
 
     for (size_t func_idx = 0; func_idx < program->function_count; ++func_idx) {
         struct ir_function * func = program->functions[func_idx];
@@ -608,10 +656,10 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
 
         switch (instruction->code) {
             case OP_LABEL:
-                fprintf(file, ".L%llu:\n", instruction->op1->content.label_id);
+                fprintf(file, "%s%llu:\n", ctx->target->private_label_prefix, instruction->op1->content.label_id);
                 break;
             case OP_JUMP:
-                fprintf(file, "    b .L%llu\n", instruction->op1->content.label_id);
+                fprintf(file, "    b %s%llu\n", ctx->target->private_label_prefix, instruction->op1->content.label_id);
                 break;
             case OP_FUNC:
                 {
@@ -621,8 +669,8 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                     ctx->current_func_frame_size = align_up(ctx->current_func_spill_base + ctx->current_func_max_spills * ctx->current_func_spill_slot_size, 16);
                     memset(ctx->spill_slot_used, 0, sizeof(ctx->spill_slot_used));
                     ctx->logical_stack_pos = 0;
-                    fprintf(file, ".global _%s\n", instruction->result->content.function.identifier->name);
-                    fprintf(file, "_%s:\n", instruction->result->content.function.identifier->name);
+                    ctx->current_func_name = instruction->result->content.function.identifier->name;
+                    emit_function_begin(ctx, file, ctx->current_func_name);
                     fprintf(file, "    stp x29, x30, [sp, -16]!\n");
                     fprintf(file, "    mov x29, sp\n");
                     if (ctx->current_func_frame_size > 0) {
@@ -631,6 +679,7 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                 }
                 break;
             case OP_FUNC_END:
+                emit_function_end(ctx, file, ctx->current_func_name);
                 break;
             case OP_NOP:
                 fprintf(file, "    nop\n");
@@ -645,7 +694,7 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
             case OP_JUMP_IF_FALSE:
                 {
                     struct codegen_reg * op1_reg = pop_reg(ctx);
-                    fprintf(file, "    cbz %s, .L%llu\n", op1_reg->name, instruction->op2->content.label_id);
+                    fprintf(file, "    cbz %s, %s%llu\n", op1_reg->name, ctx->target->private_label_prefix, instruction->op2->content.label_id);
                     free_reg(op1_reg);
                 }
                 break;
@@ -813,7 +862,7 @@ void target_arm64_generate(struct codegen_context * ctx, struct ir_program * pro
                         }
                     }
 
-                    fprintf(file, "    bl _%s\n", instruction->op1->content.function.identifier->name);
+                    emit_call(ctx, file, instruction->op1->content.function.identifier->name);
 
                     if (save_area_size > 0) {
                         for (size_t j = 0; j < ctx->reg_stack_pos; ++j) {
