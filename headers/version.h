@@ -1,6 +1,6 @@
 #ifndef CCLYNX_VERSION_H
 #define CCLYNX_VERSION_H 1
 
-#define CCLYNX_VERSION "0.15.3-pre-alpha"
+#define CCLYNX_VERSION "0.15.4-pre-alpha"
 
 #endif /* CCLYNX_VERSION_H */

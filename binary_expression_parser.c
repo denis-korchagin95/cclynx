@@ -77,20 +77,6 @@ static struct type * cast_binary_operands(struct parser_context * ctx, enum warn
     return target_type;
 }
 
-static struct ast_node * parse_logical_operand(struct parser_context * ctx, const struct token * op_token, struct ast_node * operand)
-{
-    assert(ctx != NULL);
-    assert(op_token != NULL);
-    assert(operand != NULL);
-
-    if (operand->type->kind == TYPE_KIND_VOID) {
-        parser_report_error(ctx, op_token, "invalid operand of type 'void' to %s", token_stringify(op_token));
-        return operand;
-    }
-
-    return parser_promote_integer(ctx, operand);
-}
-
 static const struct op_entry * match_operator(const struct token * token, enum binary_expression_precedence min_precedence)
 {
     assert(token != NULL);
@@ -129,21 +115,23 @@ struct ast_node * parse_binary_expression(struct parser_context * ctx, enum bina
             return NULL;
         }
 
-        struct type * result_type = NULL;
+        struct type * result_type = &type_sint32;
 
-        switch (entry->kind) {
-            case BINARY_OPERATOR_KIND_LOGICAL:
-                lhs = parse_logical_operand(ctx, current_token, lhs);
-                rhs = parse_logical_operand(ctx, current_token, rhs);
-                result_type = &type_sint32;
-                break;
-            case BINARY_OPERATOR_KIND_COMPARISON:
-                (void)cast_binary_operands(ctx, WARNING_SIGN_COMPARE, current_token, &lhs, &rhs);
-                result_type = &type_sint32;
-                break;
-            case BINARY_OPERATOR_KIND_ARITHMETIC:
-                result_type = cast_binary_operands(ctx, WARNING_SIGN_CONVERSION, current_token, &lhs, &rhs);
-                break;
+        if (lhs->type->kind == TYPE_KIND_VOID || rhs->type->kind == TYPE_KIND_VOID) {
+            parser_report_error(ctx, current_token, "invalid operand of type 'void' to %s", token_stringify(current_token));
+        } else {
+            switch (entry->kind) {
+                case BINARY_OPERATOR_KIND_LOGICAL:
+                    lhs = parser_promote_integer(ctx, lhs);
+                    rhs = parser_promote_integer(ctx, rhs);
+                    break;
+                case BINARY_OPERATOR_KIND_COMPARISON:
+                    (void)cast_binary_operands(ctx, WARNING_SIGN_COMPARE, current_token, &lhs, &rhs);
+                    break;
+                case BINARY_OPERATOR_KIND_ARITHMETIC:
+                    result_type = cast_binary_operands(ctx, WARNING_SIGN_CONVERSION, current_token, &lhs, &rhs);
+                    break;
+            }
         }
 
         assert(result_type != NULL);

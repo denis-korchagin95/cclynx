@@ -3178,3 +3178,63 @@ TranslationUnit: '{{any}}'
                             └── descriptor: 'long'
 
 @endtest
+
+@test("It should raise an error on void operand of arithmetic expression")
+@given("stdin")
+void f(void) {
+    return;
+}
+
+int main() {
+    return f() + 1;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:16: ERROR: invalid operand of type 'void' to '+'
+
+@endtest
+
+@test("It should raise an error on void operand of comparison expression")
+@given("stdin")
+void f(void) {
+    return;
+}
+
+int main() {
+    return 1 < f();
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:14: ERROR: invalid operand of type 'void' to '<'
+
+@endtest
+
+@test("It should raise a single error when both operands of logical-and expression are void")
+@given("stdin")
+void f(void) {
+    return;
+}
+
+int main() {
+    return f() && f();
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:16: ERROR: invalid operand of type 'void' to '&&'
+
+@endtest
+
+@test("It should raise a single error when both operands of arithmetic expression are void")
+@given("stdin")
+void f(void) {
+    return;
+}
+
+int main() {
+    return f() + f();
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:16: ERROR: invalid operand of type 'void' to '+'
+
+@endtest
