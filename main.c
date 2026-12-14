@@ -17,6 +17,7 @@
 #include "ir.h"
 #include "target-arm64.h"
 #include "type.h"
+#include "version.h"
 
 
 enum output_stage {
@@ -174,6 +175,11 @@ void parse_options(const int argc, const char * argv[])
             exit(0);
         }
 
+        if (strcmp(arg, "--version") == 0) {
+            fprintf(stdout, "cclynx %s\n", CCLYNX_VERSION);
+            exit(0);
+        }
+
         if (strcmp(arg, "-Wall") == 0) {
             warning_enable_all(&warning_flags);
             continue;
@@ -231,6 +237,7 @@ void show_usage(const char * program_name, FILE * output)
     fprintf(output, "Usage: %s [options] path\n\n\n", program_name);
     fprintf(output, "OPTIONS\n");
     fprintf(output, "\t--help\n\t    Show this message.\n\n");
+    fprintf(output, "\t--version\n\t    Show the compiler version.\n\n");
     fprintf(output, "\t--emit-tokens\n\t    Produces tokens.\n\n");
     fprintf(output, "\t--emit-ast\n\t    Produces abstract syntax tree.\n\n");
     fprintf(output, "\t--emit-ir\n\t    Produces intermediate representation.\n\n");

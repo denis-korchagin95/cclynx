@@ -8,6 +8,10 @@ CFLAGS=-std=c11 -g2 -Wall -Wextra -pedantic -O2
 DEPFLAGS=-MMD -MP
 HEADERS=headers/
 TESTERS=testers/
+PREFIX?=/usr/local
+BINDIR?=$(PREFIX)/bin
+INSTALL?=install
+VERSION:=$(shell sed -n 's/^\#define CCLYNX_VERSION "\(.*\)"$$/\1/p' $(HEADERS)version.h)
 
 vpath %.c $(SRC) $(TESTERS)
 
@@ -87,6 +91,18 @@ test-examples-docker: docker-image
 		./scripts/check-examples.sh'
 
 test-all: test test-examples
+
+install: build
+	$(INSTALL) -d "$(DESTDIR)$(BINDIR)"
+	$(INSTALL) -m 755 $(BIN)$(PROGRAM) "$(DESTDIR)$(BINDIR)/$(PROGRAM)"
+
+uninstall:
+	rm -f "$(DESTDIR)$(BINDIR)/$(PROGRAM)"
+
+version:
+	@echo $(VERSION)
+
+.PHONY: all build build-testers testf test test-examples test-examples-docker docker-image test-all install uninstall version clean
 
 clean:
 	rm -rfv $(BIN)$(PROGRAM)

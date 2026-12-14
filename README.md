@@ -34,3 +34,17 @@ Currently, the project is **pre-alpha** and primarily a learning tool.
 git clone https://github.com/denis-korchagin95/cclynx.git
 cd cclynx
 make
+```
+
+### Install
+
+```bash
+make install
+```
+
+The compiler is installed to `/usr/local/bin/cclynx`. Use `PREFIX` to choose another location and `DESTDIR` for staged installs:
+
+```bash
+make install PREFIX="$HOME/.local"
+make uninstall PREFIX="$HOME/.local"
+```
