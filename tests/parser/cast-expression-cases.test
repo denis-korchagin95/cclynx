@@ -213,3 +213,18 @@ TranslationUnit: '{{any}}'
                             └── descriptor: 'int'
 
 @endtest
+
+@test("It should raise an error on cast of void value")
+@given("stdin")
+void f(void) {
+    return;
+}
+
+int main() {
+    return (int) f();
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:18: ERROR: expression of type 'void' used as a value
+
+@endtest

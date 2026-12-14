@@ -415,3 +415,21 @@ TranslationUnit: '{{any}}'
                                         └── descriptor: 'int'
 
 @endtest
+
+@test("It should raise an error on void value in if condition")
+@given("stdin")
+void f(void) {
+    return;
+}
+
+int main() {
+    if (f()) {
+        return 1;
+    }
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:9: ERROR: expression of type 'void' used as a value
+
+@endtest

@@ -182,3 +182,30 @@ OP_RETURN t9
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate IR code for a void function call without a result")
+@given("stdin")
+void f(int a) {
+    return;
+}
+
+int main() {
+    f(1);
+    return 2;
+}
+@whenRun("./bin/cclynx", args="--emit-ir --no-warnings /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "f"
+OP_STORE_PARAM a, 0
+OP_RETURN
+OP_FUNC_END
+
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_ARG t0, 0
+OP_CALL "f"
+OP_CONST 2, t1
+OP_RETURN t1
+OP_FUNC_END
+
+@endtest

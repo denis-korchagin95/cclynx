@@ -175,6 +175,21 @@ struct ast_node * parser_convert_implicitly(struct parser_context * ctx, struct 
     return parser_create_cast(ctx, node, target_type);
 }
 
+bool parser_require_value(struct parser_context * ctx, const struct ast_node * node, const struct token * token)
+{
+    assert(ctx != NULL);
+    assert(node != NULL);
+    assert(token != NULL);
+
+    if (node->type->kind != TYPE_KIND_VOID) {
+        return true;
+    }
+
+    parser_report_error(ctx, token, "expression of type 'void' used as a value");
+
+    return false;
+}
+
 static void parser_synchronize_statement(struct parser_context * ctx)
 {
     assert(ctx != NULL);
@@ -372,7 +387,12 @@ struct ast_node * parse_if_statement(struct parser_context * ctx, struct token *
         return NULL;
     }
 
+    struct token * condition_token = parser_peek_token(ctx);
     struct ast_node * condition = parse_expression(ctx);
+
+    if (condition != NULL) {
+        (void)parser_require_value(ctx, condition, condition_token);
+    }
 
     current_token = parser_get_token(ctx);
 
@@ -499,11 +519,16 @@ struct ast_node * parse_return_statement(struct parser_context * ctx)
     struct ast_node * expression = NULL;
 
     if (!token_is_punctuator(parser_peek_token(ctx), ';')) {
+        struct token * expression_token = parser_peek_token(ctx);
         expression = parse_expression(ctx);
 
         if (expression == NULL) {
             parser_synchronize_statement(ctx);
             return NULL;
+        }
+
+        if (ctx->current_function != NULL && !type_is_same(ctx->current_function->type, &type_void)) {
+            (void)parser_require_value(ctx, expression, expression_token);
         }
     }
 
@@ -558,7 +583,12 @@ struct ast_node * parse_while_statement(struct parser_context * ctx, struct toke
         return NULL;
     }
 
+    struct token * condition_token = parser_peek_token(ctx);
     struct ast_node * expression = parse_expression(ctx);
+
+    if (expression != NULL) {
+        (void)parser_require_value(ctx, expression, condition_token);
+    }
 
     current_token = parser_get_token(ctx);
 
@@ -870,10 +900,13 @@ struct ast_node * parse_assignment_expression(struct parser_context * ctx)
 
     struct token * current_token = parser_get_token(ctx);
 
+    struct token * initializer_token = parser_peek_token(ctx);
     struct ast_node * initializer = parse_binary_expression(ctx, BINARY_EXPRESSION_PRECEDENCE_LOWEST);
     if (initializer == NULL) {
         return NULL;
     }
+
+    (void)parser_require_value(ctx, initializer, initializer_token);
 
     initializer = parser_convert_implicitly(ctx, initializer, lhs->type, current_token);
 
@@ -918,11 +951,14 @@ struct ast_node * parse_cast_expression(struct parser_context * ctx)
         return NULL;
     }
 
+    struct token * expression_token = parser_peek_token(ctx);
     struct ast_node * expression = parse_postfix_expression(ctx);
 
     if (expression == NULL) {
         return NULL;
     }
+
+    (void)parser_require_value(ctx, expression, expression_token);
 
     struct ast_node * cast_expression = ast_create_node(ctx->pool, AST_NODE_KIND_CAST_EXPRESSION, type);
     cast_expression->content.node = expression;
@@ -1063,13 +1099,16 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
     if (token_is_punctuator(parser_peek_token(ctx), '-')) {
         (void)parser_get_token(ctx);
 
+        struct token * operand_token = parser_peek_token(ctx);
         struct ast_node * primary = parse_unary_expression(ctx);
 
         if (primary == NULL) {
             return NULL;
         }
 
-        primary = parser_promote_integer(ctx, primary);
+        if (parser_require_value(ctx, primary, operand_token)) {
+            primary = parser_promote_integer(ctx, primary);
+        }
 
         struct ast_node * negate = ast_create_node(ctx->pool, AST_NODE_KIND_UNARY_EXPRESSION, primary->type);
         negate->content.unary_expression.operation = UNARY_OPERATION_NEGATE;
@@ -1080,7 +1119,14 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
     if (token_is_punctuator(parser_peek_token(ctx), '!')) {
         struct token * not_token = parser_get_token(ctx);
 
+        struct token * operand_token = parser_peek_token(ctx);
         struct ast_node * primary = parse_unary_expression(ctx);
+
+        if (primary == NULL) {
+            return NULL;
+        }
+
+        (void)parser_require_value(ctx, primary, operand_token);
 
         {
             int nested_depth = 0;

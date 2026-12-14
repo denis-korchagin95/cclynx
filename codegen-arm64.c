@@ -398,6 +398,9 @@ static unsigned int simulator_compute_max_spills(struct ir_function * func)
                     simulator_pop(&ctx);
                     simulator_free(&ctx);
                 }
+                if (ins->result == NULL) {
+                    break;
+                }
                 simulator_alloc(&ctx);
                 simulator_push(&ctx);
                 break;
@@ -871,6 +874,10 @@ void codegen_arm64_generate(struct codegen_context * ctx, struct ir_program * pr
                             }
                         }
                         fprintf(file, "    add sp, sp, #%zu\n", save_area_size);
+                    }
+
+                    if (instruction->result == NULL) {
+                        break;
                     }
 
                     const struct type * result_type = instruction->result->type;

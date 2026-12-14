@@ -596,8 +596,10 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
                 argument_count->content.int_value = node->content.function_call.argument_count;
                 call_instruction->op2 = argument_count;
 
-                call_instruction->result = new_temporary_operand(ctx, function);
-                call_instruction->result->type = node->type;
+                if (!type_is_same(node->type, &type_void)) {
+                    call_instruction->result = new_temporary_operand(ctx, function);
+                    call_instruction->result->type = node->type;
+                }
 
                 ir_emit(function, call_instruction);
             }

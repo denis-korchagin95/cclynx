@@ -605,3 +605,50 @@ TranslationUnit: '{{any}}'
                                         └── descriptor: 'int'
 
 @endtest
+
+@test("It should parse a call to a void function as an expression statement")
+@given("stdin")
+void f(int a) {
+    a = a + 1;
+}
+
+int main() {
+    f(1);
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should raise an error on assignment of void value")
+@given("stdin")
+void f(void) {
+    return;
+}
+
+int main() {
+    int x;
+    x = f();
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:7:9: ERROR: expression of type 'void' used as a value
+
+@endtest
+
+@test("It should raise an error on return of void value from non-void function")
+@given("stdin")
+void f(void) {
+    return;
+}
+
+int main() {
+    return f();
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:12: ERROR: expression of type 'void' used as a value
+
+@endtest
