@@ -373,3 +373,17 @@ TranslationUnit: '{{any}}'
                     └── descriptor: 'unsigned int'
 
 @endtest
+
+@test("It should raise an error on assignment used as a value")
+@given("stdin")
+int main() {
+    int x;
+    int y;
+    y = (x = 2);
+    return y;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:4:9: ERROR: assignment used as a value is not supported
+
+@endtest

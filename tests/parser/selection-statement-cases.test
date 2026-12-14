@@ -433,3 +433,18 @@ int main() {
 {{any}}:6:9: ERROR: expression of type 'void' used as a value
 
 @endtest
+
+@test("It should raise an error on assignment used as if condition")
+@given("stdin")
+int main() {
+    int x;
+    if (x = 1) {
+        return 1;
+    }
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:3:9: ERROR: assignment used as a value is not supported
+
+@endtest

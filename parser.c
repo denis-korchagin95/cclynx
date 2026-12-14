@@ -185,7 +185,11 @@ bool parser_require_value(struct parser_context * ctx, const struct ast_node * n
         return true;
     }
 
-    parser_report_error(ctx, token, "expression of type 'void' used as a value");
+    if (node->kind == AST_NODE_KIND_ASSIGNMENT_EXPRESSION) {
+        parser_report_error(ctx, token, "assignment used as a value is not supported");
+    } else {
+        parser_report_error(ctx, token, "expression of type 'void' used as a value");
+    }
 
     return false;
 }
