@@ -1104,17 +1104,20 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
         (void)parser_get_token(ctx);
 
         struct token * operand_token = parser_peek_token(ctx);
-        struct ast_node * primary = parse_unary_expression(ctx);
+        struct ast_node * primary = parse_cast_expression(ctx);
 
         if (primary == NULL) {
             return NULL;
         }
 
+        struct type * negate_type = &type_sint32;
+
         if (parser_require_value(ctx, primary, operand_token)) {
             primary = parser_promote_integer(ctx, primary);
+            negate_type = primary->type;
         }
 
-        struct ast_node * negate = ast_create_node(ctx->pool, AST_NODE_KIND_UNARY_EXPRESSION, primary->type);
+        struct ast_node * negate = ast_create_node(ctx->pool, AST_NODE_KIND_UNARY_EXPRESSION, negate_type);
         negate->content.unary_expression.operation = UNARY_OPERATION_NEGATE;
         negate->content.unary_expression.operand = primary;
         return negate;
@@ -1124,7 +1127,7 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
         struct token * not_token = parser_get_token(ctx);
 
         struct token * operand_token = parser_peek_token(ctx);
-        struct ast_node * primary = parse_unary_expression(ctx);
+        struct ast_node * primary = parse_cast_expression(ctx);
 
         if (primary == NULL) {
             return NULL;

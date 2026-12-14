@@ -230,3 +230,189 @@ TranslationUnit: 'stdin'
                                     └── descriptor: 'int'
 
 @endtest
+
+@test("It should parse an unary minus with a function call operand")
+@given("stdin")
+int f(int a) {
+    return a;
+}
+
+int main() {
+    return -f(1);
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+├── FunctionDefinition: 'f' <1-parameter>
+│   ├── ReturnType
+│   │   ├── category: 'basic'
+│   │   └── descriptor: 'int'
+│   ├── ParameterList
+│   │   └── Parameter: 'a'
+│   │       └── Type
+│   │           ├── category: 'basic'
+│   │           └── descriptor: 'int'
+│   └── CompoundStatement
+│       └── JumpStatement
+│           ├── Operation: 'return'
+│           └── VariableExpression: 'a'
+│               └── Type
+│                   ├── category: 'basic'
+│                   └── descriptor: 'int'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── UnaryExpression
+                ├── Operation: '-'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── Operand
+                    └── FunctionCallExpression: 'f' <1-argument>
+                        ├── ReturnType
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'int'
+                        └── IntegerConstant: '1'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'int'
+
+@endtest
+
+@test("It should parse an unary logical not with a function call operand")
+@given("stdin")
+int f(int a) {
+    return a;
+}
+
+int main() {
+    return !f(0);
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+├── FunctionDefinition: 'f' <1-parameter>
+│   ├── ReturnType
+│   │   ├── category: 'basic'
+│   │   └── descriptor: 'int'
+│   ├── ParameterList
+│   │   └── Parameter: 'a'
+│   │       └── Type
+│   │           ├── category: 'basic'
+│   │           └── descriptor: 'int'
+│   └── CompoundStatement
+│       └── JumpStatement
+│           ├── Operation: 'return'
+│           └── VariableExpression: 'a'
+│               └── Type
+│                   ├── category: 'basic'
+│                   └── descriptor: 'int'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── UnaryExpression
+                ├── Operation: '!'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── Operand
+                    └── FunctionCallExpression: 'f' <1-argument>
+                        ├── ReturnType
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'int'
+                        └── IntegerConstant: '0'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'int'
+
+@endtest
+
+@test("It should parse an unary minus with a cast operand")
+@given("stdin")
+int main() {
+    char c;
+    c = 3;
+    return -(int) c;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'c'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'char'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'c'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'char'
+        │       └── CastExpression
+        │           ├── Type
+        │           │   ├── category: 'basic'
+        │           │   └── descriptor: 'char'
+        │           └── IntegerConstant: '3'
+        │               └── Type
+        │                   ├── category: 'basic'
+        │                   └── descriptor: 'int'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── UnaryExpression
+                ├── Operation: '-'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── Operand
+                    └── CastExpression
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'int'
+                        └── VariableExpression: 'c'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'char'
+
+@endtest
+
+@test("It should raise an error on void operand of unary minus")
+@given("stdin")
+void f(void) {
+    return;
+}
+
+int main() {
+    return -f();
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:13: ERROR: expression of type 'void' used as a value
+
+@endtest
+
+@test("It should raise an error on void operand of unary logical not")
+@given("stdin")
+void f(void) {
+    return;
+}
+
+int main() {
+    return !f();
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:13: ERROR: expression of type 'void' used as a value
+
+@endtest
