@@ -538,18 +538,6 @@ int main() {
 
 @endtest
 
-@test("It should raise an error on a pointer to pointer once per declarator at the second '*'")
-@given("stdin")
-int main() {
-    int ***p;
-    return 0;
-}
-@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
-@expectOutput("stderr")
-{{any}}:2:10: ERROR: pointer to pointer is not supported yet
-
-@endtest
-
 @test("It should raise an error on assignment through a pointer")
 @given("stdin")
 int main() {
@@ -674,21 +662,7 @@ int main() {
 
 @endtest
 
-@test("It should raise an error on taking the address of a pointer")
-@given("stdin")
-int main() {
-    int x;
-    int *p;
-    p = &x;
-    return *&p == 0;
-}
-@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
-@expectOutput("stderr")
-{{any}}:5:14: ERROR: pointer to pointer is not supported yet
-
-@endtest
-
-@test("It should raise an error on a pointer to pointer in a parameter and a cast")
+@test("It should raise an error on a pointer to pointer parameter and a cast to a pointer to pointer")
 @given("stdin")
 int f(int **a) {
     return (int **)0 == 0;
@@ -699,9 +673,261 @@ int main() {
 }
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stderr")
-{{any}}:1:12: ERROR: pointer to pointer is not supported yet
 {{any}}:1:13: ERROR: pointer parameters are not supported yet
-{{any}}:2:18: ERROR: pointer to pointer is not supported yet
 {{any}}:2:12: ERROR: casts to pointer types are not supported yet
+
+@endtest
+
+@test("It should raise an error on dereferencing a pointer to pointer three times")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    int **pp;
+    p = &x;
+    pp = &p;
+    return ***pp;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:7:13: ERROR: indirection requires pointer operand ('int' invalid)
+
+@endtest
+
+@test("It should raise an error on assigning a pointer to a pointer to pointer")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    int **pp;
+    p = &x;
+    pp = p;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:8: ERROR: assigning to 'int **' from incompatible type 'int *'
+
+@endtest
+
+@test("It should print a pointer to pointer to pointer type")
+@given("stdin")
+int main() {
+    int **pp;
+    long ***q;
+    q = pp;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:4:7: ERROR: assigning to 'long ***' from incompatible type 'int **'
+
+@endtest
+
+@test("It should raise an error on a pointer to pointer to 'void'")
+@given("stdin")
+int main() {
+    void **p;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:12: ERROR: pointer to 'void' is not supported yet
+
+@endtest
+
+@test("It should parse a pointer to pointer, address of a pointer and double dereference")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    int **pp;
+    x = 7;
+    p = &x;
+    pp = &p;
+    return **pp;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'x'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'int'
+        ├── VariableDeclaration: 'p'
+        │   └── Type
+        │       ├── category: 'pointer'
+        │       └── descriptor: 'int *'
+        ├── VariableDeclaration: 'pp'
+        │   └── Type
+        │       ├── category: 'pointer'
+        │       └── descriptor: 'int **'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'x'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'int'
+        │       └── IntegerConstant: '7'
+        │           └── Type
+        │               ├── category: 'basic'
+        │               └── descriptor: 'int'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'p'
+        │       │   └── Type
+        │       │       ├── category: 'pointer'
+        │       │       └── descriptor: 'int *'
+        │       └── UnaryExpression
+        │           ├── Operation: '&'
+        │           ├── Type
+        │           │   ├── category: 'pointer'
+        │           │   └── descriptor: 'int *'
+        │           └── Operand
+        │               └── VariableExpression: 'x'
+        │                   └── Type
+        │                       ├── category: 'basic'
+        │                       └── descriptor: 'int'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'pp'
+        │       │   └── Type
+        │       │       ├── category: 'pointer'
+        │       │       └── descriptor: 'int **'
+        │       └── UnaryExpression
+        │           ├── Operation: '&'
+        │           ├── Type
+        │           │   ├── category: 'pointer'
+        │           │   └── descriptor: 'int **'
+        │           └── Operand
+        │               └── VariableExpression: 'p'
+        │                   └── Type
+        │                       ├── category: 'pointer'
+        │                       └── descriptor: 'int *'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── UnaryExpression
+                ├── Operation: '*'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── Operand
+                    └── UnaryExpression
+                        ├── Operation: '*'
+                        ├── Type
+                        │   ├── category: 'pointer'
+                        │   └── descriptor: 'int *'
+                        └── Operand
+                            └── VariableExpression: 'pp'
+                                └── Type
+                                    ├── category: 'pointer'
+                                    └── descriptor: 'int **'
+
+@endtest
+
+@test("It should parse double dereference of a 'char **'")
+@given("stdin")
+int main() {
+    char c;
+    char *p;
+    char **pp;
+    c = 3;
+    p = &c;
+    pp = &p;
+    return **pp;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'c'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'char'
+        ├── VariableDeclaration: 'p'
+        │   └── Type
+        │       ├── category: 'pointer'
+        │       └── descriptor: 'char *'
+        ├── VariableDeclaration: 'pp'
+        │   └── Type
+        │       ├── category: 'pointer'
+        │       └── descriptor: 'char **'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'c'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'char'
+        │       └── CastExpression
+        │           ├── Type
+        │           │   ├── category: 'basic'
+        │           │   └── descriptor: 'char'
+        │           └── IntegerConstant: '3'
+        │               └── Type
+        │                   ├── category: 'basic'
+        │                   └── descriptor: 'int'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'p'
+        │       │   └── Type
+        │       │       ├── category: 'pointer'
+        │       │       └── descriptor: 'char *'
+        │       └── UnaryExpression
+        │           ├── Operation: '&'
+        │           ├── Type
+        │           │   ├── category: 'pointer'
+        │           │   └── descriptor: 'char *'
+        │           └── Operand
+        │               └── VariableExpression: 'c'
+        │                   └── Type
+        │                       ├── category: 'basic'
+        │                       └── descriptor: 'char'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'pp'
+        │       │   └── Type
+        │       │       ├── category: 'pointer'
+        │       │       └── descriptor: 'char **'
+        │       └── UnaryExpression
+        │           ├── Operation: '&'
+        │           ├── Type
+        │           │   ├── category: 'pointer'
+        │           │   └── descriptor: 'char **'
+        │           └── Operand
+        │               └── VariableExpression: 'p'
+        │                   └── Type
+        │                       ├── category: 'pointer'
+        │                       └── descriptor: 'char *'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── CastExpression
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── UnaryExpression
+                    ├── Operation: '*'
+                    ├── Type
+                    │   ├── category: 'basic'
+                    │   └── descriptor: 'char'
+                    └── Operand
+                        └── UnaryExpression
+                            ├── Operation: '*'
+                            ├── Type
+                            │   ├── category: 'pointer'
+                            │   └── descriptor: 'char *'
+                            └── Operand
+                                └── VariableExpression: 'pp'
+                                    └── Type
+                                        ├── category: 'pointer'
+                                        └── descriptor: 'char **'
 
 @endtest

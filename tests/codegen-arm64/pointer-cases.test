@@ -274,3 +274,77 @@ _main:
     ret
 
 @endtest
+
+@test("It should generate arm64 code for a double dereference of a pointer to pointer")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    int **pp;
+    x = 7;
+    p = &x;
+    pp = &p;
+    return **pp;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #32
+    mov w9, #7
+    str w9, [sp, #0]
+    add x9, sp, #0
+    str x9, [sp, #8]
+    add x9, sp, #8
+    str x9, [sp, #16]
+    ldr x9, [sp, #16]
+    ldr x10, [x9]
+    ldr w9, [x10]
+    mov w0, w9
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should generate arm64 code for a double dereference of a 'char **'")
+@given("stdin")
+int main() {
+    char c;
+    char *p;
+    char **pp;
+    c = 3;
+    p = &c;
+    pp = &p;
+    return **pp;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #32
+    mov w9, #3
+    strb w9, [sp, #0]
+    add x9, sp, #0
+    str x9, [sp, #8]
+    add x9, sp, #8
+    str x9, [sp, #16]
+    ldr x9, [sp, #16]
+    ldr x10, [x9]
+    ldrsb w9, [x10]
+    mov w0, w9
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest

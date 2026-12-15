@@ -34,7 +34,15 @@ static const char * type_stringify_pointer(const struct type * type)
     char * buffer = stringify_buffers[stringify_buffer_index];
     stringify_buffer_index = (stringify_buffer_index + 1) % TYPE_STRINGIFY_BUFFER_COUNT;
 
-    snprintf(buffer, TYPE_STRINGIFY_BUFFER_SIZE, "%s *", type_stringify(type->base));
+    int length = snprintf(buffer, TYPE_STRINGIFY_BUFFER_SIZE, "%s ", type_stringify(type_pointer_origin(type)));
+
+    while (type_is_pointer(type) && length < TYPE_STRINGIFY_BUFFER_SIZE - 1) {
+        buffer[length] = '*';
+        length = length + 1;
+        type = type->base;
+    }
+
+    buffer[length] = '\0';
 
     return buffer;
 }
@@ -44,12 +52,22 @@ void type_init_char(bool is_signed)
     type_char.modifiers = is_signed ? TYPE_MODIFIER_SIGNED : TYPE_MODIFIER_UNSIGNED;
 }
 
+const struct type * type_pointer_origin(const struct type * type)
+{
+    assert(type != NULL);
+    assert(type_is_pointer(type));
+
+    while (type_is_pointer(type)) {
+        type = type->base;
+    }
+
+    return type;
+}
+
 struct type * type_pointer_to(struct memory_blob_pool * pool, struct type * base)
 {
     assert(pool != NULL);
     assert(base != NULL);
-    assert(!type_is_pointer(base));
-
     if (base->pointer_type != NULL) {
         return base->pointer_type;
     }

@@ -227,16 +227,13 @@ static struct type * parse_pointer(struct parser_context * ctx, struct type * ty
     struct token * current_token = parser_get_token(ctx);
     assert(token_is_punctuator(current_token, '*'));
 
-    current_token = parser_peek_token(ctx);
+    type = type_pointer_to(ctx->pool, type);
 
-    if (token_is_punctuator(current_token, '*')) {
-        parser_report_error(ctx, current_token, "pointer to pointer is not supported yet");
-        while (token_is_punctuator(parser_peek_token(ctx), '*')) {
-            (void)parser_get_token(ctx);
-        }
+    if (token_is_punctuator(parser_peek_token(ctx), '*')) {
+        type = parse_pointer(ctx, type);
     }
 
-    return type_pointer_to(ctx->pool, type);
+    return type;
 }
 
 static bool parse_direct_declarator(struct parser_context * ctx, struct declarator * declarator)
@@ -952,7 +949,7 @@ struct ast_node * parse_declaration(struct parser_context * ctx)
         return NULL;
     }
 
-    if (type_is_pointer(type) && type->base->kind == TYPE_KIND_VOID) {
+    if (type_is_pointer(type) && type_pointer_origin(type)->kind == TYPE_KIND_VOID) {
         parser_report_error(ctx, current_token, "pointer to 'void' is not supported yet");
     }
 
@@ -1334,11 +1331,6 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
 
         if (operand->kind != AST_NODE_KIND_VARIABLE_EXPRESSION) {
             parser_report_error(ctx, operand_token, "cannot take the address of an rvalue of type '%s'", type_stringify(operand->type));
-            return NULL;
-        }
-
-        if (type_is_pointer(operand->type)) {
-            parser_report_error(ctx, operand_token, "pointer to pointer is not supported yet");
             return NULL;
         }
 

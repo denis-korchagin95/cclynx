@@ -135,3 +135,31 @@ OP_RETURN t9
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate IR for a double dereference of a pointer to pointer")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    int **pp;
+    x = 7;
+    p = &x;
+    pp = &p;
+    return **pp;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 7, t0
+OP_STORE x, t0
+OP_ADDRESS_OF x, t1
+OP_STORE p, t1
+OP_ADDRESS_OF p, t2
+OP_STORE pp, t2
+OP_LOAD pp, t3
+OP_LOAD_INDIRECT t3, t4
+OP_LOAD_INDIRECT t4, t5
+OP_RETURN t5
+OP_FUNC_END
+
+@endtest
