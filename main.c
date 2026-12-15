@@ -35,6 +35,7 @@ struct warning_flags warning_flags;
 const struct target * target = NULL;
 bool is_char_signedness_given = false;
 bool is_char_default_signed = true;
+enum c_standard c_standard = C_STANDARD_C17;
 
 static void parse_options(int argc, const char * argv[]);
 static void show_usage(const char * program_name, FILE * output);
@@ -53,6 +54,7 @@ int main(const int argc, const char * argv[])
             || strncmp(argv[i], "-W", sizeof("-W") - 1) == 0
             || strncmp(argv[i], "-f", sizeof("-f") - 1) == 0
             || strncmp(argv[i], "-O", sizeof("-O") - 1) == 0
+            || strncmp(argv[i], "-std=", sizeof("-std=") - 1) == 0
         ) {
             continue;
         }
@@ -85,6 +87,7 @@ int main(const int argc, const char * argv[])
     struct parser_context parser_ctx;
     parser_init_context(&parser_ctx, tokens, &ctx.pool, &ctx.global_scope, source_filename);
     parser_ctx.warning_flags = warning_flags;
+    parser_ctx.standard = c_standard;
 
     if (output_stage == STAGE_TOKENS) {
         struct token * it = tokens;
@@ -226,6 +229,15 @@ void parse_options(const int argc, const char * argv[])
             continue;
         }
 
+        if (strncmp(arg, "-std=", sizeof("-std=") - 1) == 0) {
+            const char * name = arg + sizeof("-std=") - 1;
+            if (strcmp(name, "c17") != 0) {
+                cclynx_fatal_error("FATAL ERROR: unsupported standard \"%s\", only c17 is available\n", name);
+            }
+            c_standard = C_STANDARD_C17;
+            continue;
+        }
+
         if (strcmp(arg, "-Oas-is") == 0) {
             continue;
         }
@@ -264,5 +276,6 @@ void show_usage(const char * program_name, FILE * output)
     fprintf(output, "\t--target=<triple>\n\t    Generate code for the target: %s (default: %s).\n\n", target_supported_triples(), target_default()->triple);
     fprintf(output, "\t-fsigned-char\n\t    Treat plain 'char' as signed (default on arm64-apple-darwin).\n\n");
     fprintf(output, "\t-funsigned-char\n\t    Treat plain 'char' as unsigned (default on aarch64-linux-gnu and aarch64-none-elf).\n\n");
+    fprintf(output, "\t-std=<standard>\n\t    Language standard: c17 (default).\n\n");
     fprintf(output, "\t-Oas-is\n\t    Translate the program as written, without optimizations (default).\n\n");
 }

@@ -11,6 +11,11 @@
 
 struct memory_blob_pool;
 
+enum c_standard
+{
+    C_STANDARD_C17 = 1,
+};
+
 struct parser_context
 {
     struct memory_blob_pool * pool;
@@ -25,6 +30,7 @@ struct parser_context
     unsigned int loop_depth;
     bool has_error;
     struct warning_flags warning_flags;
+    enum c_standard standard;
 };
 
 void parser_init_context(struct parser_context * ctx, struct token * tokens, struct memory_blob_pool * pool, struct scope * file_scope, const char * source_filename);

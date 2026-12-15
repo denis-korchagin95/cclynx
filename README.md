@@ -13,6 +13,7 @@ The main goal is not just to compile but also to **reveal the internals** of com
 - Show **tokens**
 - Show **AST (Abstract Syntax Tree)**
 - Generate **Three Address Code IR (Intermediate Representation)**
+- Compile a subset of **C17** (`-std=c17`, the only standard for now)
 - Produce **ARM64 assembly** (without any optimizations: `-Oas-is`, the only level for now) for `arm64-apple-darwin` (default), `aarch64-linux-gnu` or `aarch64-none-elf` (`--target=<triple>`)
 
 Currently, the project is **pre-alpha** and primarily a learning tool.

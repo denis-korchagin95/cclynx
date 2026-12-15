@@ -1299,6 +1299,7 @@ void parser_init_context(struct parser_context * ctx, struct token * tokens, str
     ctx->source_filename = source_filename;
     error_list_init(&ctx->errors, pool);
     ctx->has_error = false;
+    ctx->standard = C_STANDARD_C17;
 }
 
 struct ast_node * parse_function_parameter(struct parser_context * ctx)

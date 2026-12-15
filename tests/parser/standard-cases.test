@@ -1,0 +1,69 @@
+@test("It should parse the same AST with -std=c17 as by default")
+@given("stdin")
+int main(void)
+{
+    return 3;
+}
+@whenRun("./bin/cclynx", args="-std=c17 --emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+└── FunctionDefinition: 'main' <no-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── IntegerConstant: '3'
+                └── Type
+                    ├── category: 'basic'
+                    └── descriptor: 'int'
+
+@endtest
+
+@test("It should accept -std=c17 after the source path")
+@given("stdin")
+int main(void)
+{
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin -std=c17")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should raise an error on -std=c89")
+@given("stdin")
+int main(void)
+{
+    return 0;
+}
+@whenRun("./bin/cclynx", args="-std=c89 /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: unsupported standard "c89", only c17 is available
+
+@endtest
+
+@test("It should raise an error on -std=gnu17")
+@given("stdin")
+int main(void)
+{
+    return 0;
+}
+@whenRun("./bin/cclynx", args="-std=gnu17 /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: unsupported standard "gnu17", only c17 is available
+
+@endtest
+
+@test("It should raise an error on an empty standard")
+@given("stdin")
+int main(void)
+{
+    return 0;
+}
+@whenRun("./bin/cclynx", args="-std= /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: unsupported standard "", only c17 is available
+
+@endtest
