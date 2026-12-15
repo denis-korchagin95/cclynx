@@ -76,56 +76,6 @@ static const char * abi_reg(unsigned int index, enum codegen_reg_width width)
     return abi_regs[width][index];
 }
 
-static int supports_64bit_operands(enum opcode code)
-{
-    switch (code) {
-        case OP_CONST:
-        case OP_LOAD:
-        case OP_STORE:
-        case OP_CAST:
-        case OP_ADD:
-        case OP_SUB:
-        case OP_MUL:
-        case OP_DIV:
-        case OP_MOD:
-        case OP_NEG:
-        case OP_LT:
-        case OP_GT:
-        case OP_LTE:
-        case OP_GTE:
-        case OP_EQ:
-        case OP_NE:
-        case OP_JUMP_IF_FALSE:
-        case OP_JUMP_IF_LT:
-        case OP_JUMP_IF_GT:
-        case OP_JUMP_IF_LTE:
-        case OP_JUMP_IF_GTE:
-        case OP_JUMP_IF_EQ:
-        case OP_JUMP_IF_NE:
-        case OP_LOGICAL_NOT:
-        case OP_LOGICAL_AND:
-        case OP_LOGICAL_OR:
-            return 1;
-        default:
-            return 0;
-    }
-}
-
-static int has_64bit_operand(const struct ir_instruction * instruction)
-{
-    assert(instruction != NULL);
-
-    const struct ir_operand * operands[] = { instruction->op1, instruction->op2, instruction->result };
-
-    for (size_t i = 0; i < sizeof(operands) / sizeof(operands[0]); ++i) {
-        if (operands[i] != NULL && operands[i]->type != NULL && operands[i]->type->size == 8) {
-            return 1;
-        }
-    }
-
-    return 0;
-}
-
 static const struct codegen_reg initial_regs[CODEGEN_REG_WIDTH_COUNT][CODEGEN_REG_COUNT] = {
     [CODEGEN_REG_WIDTH_32] = {
         { "w9",  CODEGEN_REG_KIND_INTEGER, CODEGEN_REG_WIDTH_32, 0, },
@@ -652,10 +602,6 @@ void codegen_arm64_generate(struct codegen_context * ctx, struct ir_program * pr
 
     for (size_t i = 0; i < func->instruction_count; ++i) {
         struct ir_instruction * instruction = func->instructions[i];
-
-        if (!supports_64bit_operands(instruction->code) && has_64bit_operand(instruction)) {
-            cclynx_fatal_error("FATAL ERROR: 64-bit operands are not supported yet for this operation\n");
-        }
 
         switch (instruction->code) {
             case OP_LABEL:

@@ -529,18 +529,3 @@ _main:
     ret
 
 @endtest
-
-@test("It should reject 64-bit operands in operations not supported yet")
-@given("stdin")
-long id(long a) {
-    return a;
-}
-
-int main() {
-    return (int)id(1);
-}
-@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
-@expectOutput("stderr")
-FATAL ERROR: 64-bit operands are not supported yet for this operation
-
-@endtest

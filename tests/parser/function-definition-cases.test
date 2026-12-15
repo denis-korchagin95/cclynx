@@ -560,3 +560,188 @@ TranslationUnit: '{{any}}'
                         └── descriptor: 'int'
 
 @endtest
+
+@test("It should parse function with 'long' return type and mixed parameters")
+@given("stdin")
+long mix(int a, long b, char c) {
+    return a + b + c;
+}
+
+int main() {
+    return (int)mix(1, 2, 3);
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+├── FunctionDefinition: 'mix' <3-parameters>
+│   ├── ReturnType
+│   │   ├── category: 'basic'
+│   │   └── descriptor: 'long'
+│   ├── ParameterList
+│   │   ├── Parameter: 'a'
+│   │   │   └── Type
+│   │   │       ├── category: 'basic'
+│   │   │       └── descriptor: 'int'
+│   │   ├── Parameter: 'b'
+│   │   │   └── Type
+│   │   │       ├── category: 'basic'
+│   │   │       └── descriptor: 'long'
+│   │   └── Parameter: 'c'
+│   │       └── Type
+│   │           ├── category: 'basic'
+│   │           └── descriptor: 'char'
+│   └── CompoundStatement
+│       └── JumpStatement
+│           ├── Operation: 'return'
+│           └── BinaryExpression
+│               ├── Operation: '+'
+│               ├── Type
+│               │   ├── category: 'basic'
+│               │   └── descriptor: 'long'
+│               ├── Lhs
+│               │   └── BinaryExpression
+│               │       ├── Operation: '+'
+│               │       ├── Type
+│               │       │   ├── category: 'basic'
+│               │       │   └── descriptor: 'long'
+│               │       ├── Lhs
+│               │       │   └── CastExpression
+│               │       │       ├── Type
+│               │       │       │   ├── category: 'basic'
+│               │       │       │   └── descriptor: 'long'
+│               │       │       └── VariableExpression: 'a'
+│               │       │           └── Type
+│               │       │               ├── category: 'basic'
+│               │       │               └── descriptor: 'int'
+│               │       └── Rhs
+│               │           └── VariableExpression: 'b'
+│               │               └── Type
+│               │                   ├── category: 'basic'
+│               │                   └── descriptor: 'long'
+│               └── Rhs
+│                   └── CastExpression
+│                       ├── Type
+│                       │   ├── category: 'basic'
+│                       │   └── descriptor: 'long'
+│                       └── CastExpression
+│                           ├── Type
+│                           │   ├── category: 'basic'
+│                           │   └── descriptor: 'int'
+│                           └── VariableExpression: 'c'
+│                               └── Type
+│                                   ├── category: 'basic'
+│                                   └── descriptor: 'char'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── CastExpression
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── FunctionCallExpression: 'mix' <3-arguments>
+                    ├── ReturnType
+                    │   ├── category: 'basic'
+                    │   └── descriptor: 'long'
+                    ├── IntegerConstant: '1'
+                    │   └── Type
+                    │       ├── category: 'basic'
+                    │       └── descriptor: 'int'
+                    ├── CastExpression
+                    │   ├── Type
+                    │   │   ├── category: 'basic'
+                    │   │   └── descriptor: 'long'
+                    │   └── IntegerConstant: '2'
+                    │       └── Type
+                    │           ├── category: 'basic'
+                    │           └── descriptor: 'int'
+                    └── CastExpression
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'char'
+                        └── IntegerConstant: '3'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'int'
+
+@endtest
+
+@test("It should parse function with 'signed long' parameters and return type")
+@given("stdin")
+signed long sub(signed long a, signed long b) {
+    return a - b;
+}
+
+int main() {
+    return (int)sub(5, 2);
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+├── FunctionDefinition: 'sub' <2-parameters>
+│   ├── ReturnType
+│   │   ├── category: 'basic'
+│   │   └── descriptor: 'long'
+│   ├── ParameterList
+│   │   ├── Parameter: 'a'
+│   │   │   └── Type
+│   │   │       ├── category: 'basic'
+│   │   │       └── descriptor: 'long'
+│   │   └── Parameter: 'b'
+│   │       └── Type
+│   │           ├── category: 'basic'
+│   │           └── descriptor: 'long'
+│   └── CompoundStatement
+│       └── JumpStatement
+│           ├── Operation: 'return'
+│           └── BinaryExpression
+│               ├── Operation: '-'
+│               ├── Type
+│               │   ├── category: 'basic'
+│               │   └── descriptor: 'long'
+│               ├── Lhs
+│               │   └── VariableExpression: 'a'
+│               │       └── Type
+│               │           ├── category: 'basic'
+│               │           └── descriptor: 'long'
+│               └── Rhs
+│                   └── VariableExpression: 'b'
+│                       └── Type
+│                           ├── category: 'basic'
+│                           └── descriptor: 'long'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── CastExpression
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── FunctionCallExpression: 'sub' <2-arguments>
+                    ├── ReturnType
+                    │   ├── category: 'basic'
+                    │   └── descriptor: 'long'
+                    ├── CastExpression
+                    │   ├── Type
+                    │   │   ├── category: 'basic'
+                    │   │   └── descriptor: 'long'
+                    │   └── IntegerConstant: '5'
+                    │       └── Type
+                    │           ├── category: 'basic'
+                    │           └── descriptor: 'int'
+                    └── CastExpression
+                        ├── Type
+                        │   ├── category: 'basic'
+                        │   └── descriptor: 'long'
+                        └── IntegerConstant: '2'
+                            └── Type
+                                ├── category: 'basic'
+                                └── descriptor: 'int'
+
+@endtest

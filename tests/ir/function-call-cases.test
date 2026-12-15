@@ -209,3 +209,124 @@ OP_RETURN t1
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate IR for a 'long' function with mixed parameters")
+@given("stdin")
+long mix(int a, long b, char c) {
+    return a + b + c;
+}
+
+int main() {
+    return (int)mix(1, 2, 3);
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "mix"
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
+OP_STORE_PARAM c, 2
+OP_LOAD a, t0
+OP_CAST t0, t1
+OP_LOAD b, t2
+OP_ADD t1, t2, t3
+OP_LOAD c, t4
+OP_CAST t4, t5
+OP_CAST t5, t6
+OP_ADD t3, t6, t7
+OP_RETURN t7
+OP_FUNC_END
+
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_ARG t0, 0
+OP_CONST 2, t1
+OP_ARG t1, 1
+OP_CONST 3, t2
+OP_ARG t2, 2
+OP_CALL "mix", t3
+OP_CAST t3, t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR for passing an 'int' to a 'long' parameter and a 'long' result to an 'int' parameter")
+@given("stdin")
+long twice(long a) {
+    return a + a;
+}
+
+int add_one(int x) {
+    return x + 1;
+}
+
+int main() {
+    int n;
+    n = -5;
+    return add_one(twice(n));
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "twice"
+OP_STORE_PARAM a, 0
+OP_LOAD a, t0
+OP_LOAD a, t1
+OP_ADD t0, t1, t2
+OP_RETURN t2
+OP_FUNC_END
+
+OP_FUNC "add_one"
+OP_STORE_PARAM x, 0
+OP_LOAD x, t0
+OP_CONST 1, t1
+OP_ADD t0, t1, t2
+OP_RETURN t2
+OP_FUNC_END
+
+OP_FUNC "main"
+OP_CONST 5, t0
+OP_NEG t0, t1
+OP_STORE n, t1
+OP_LOAD n, t2
+OP_CAST t2, t3
+OP_ARG t3, 0
+OP_CALL "twice", t4
+OP_CAST t4, t5
+OP_ARG t5, 0
+OP_CALL "add_one", t6
+OP_RETURN t6
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR for 'signed long' parameters and return type")
+@given("stdin")
+signed long sub(signed long a, signed long b) {
+    return a - b;
+}
+
+int main() {
+    return (int)sub(5, 2);
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "sub"
+OP_STORE_PARAM a, 0
+OP_STORE_PARAM b, 1
+OP_LOAD a, t0
+OP_LOAD b, t1
+OP_SUB t0, t1, t2
+OP_RETURN t2
+OP_FUNC_END
+
+OP_FUNC "main"
+OP_CONST 5, t0
+OP_ARG t0, 0
+OP_CONST 2, t1
+OP_ARG t1, 1
+OP_CALL "sub", t2
+OP_CAST t2, t3
+OP_RETURN t3
+OP_FUNC_END
+
+@endtest
