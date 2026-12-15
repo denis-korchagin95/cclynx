@@ -1658,3 +1658,32 @@ _main:
     ret
 
 @endtest
+
+@test("It should generate arm64 code for nested casts")
+@given("stdin")
+int main(void) {
+    int x;
+    x = 300;
+    return (int) (unsigned char) (long) x;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #300
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    sxtw x9, w9
+    uxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest

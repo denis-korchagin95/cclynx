@@ -956,10 +956,15 @@ struct ast_node * parse_cast_expression(struct parser_context * ctx)
     }
 
     struct token * expression_token = parser_peek_token(ctx);
-    struct ast_node * expression = parse_postfix_expression(ctx);
+    struct ast_node * expression = parse_cast_expression(ctx);
 
     if (expression == NULL) {
         return NULL;
+    }
+
+    if (type_is_same(type, &type_void)) {
+        parser_report_error(ctx, previous_token, "cast to 'void' is not supported");
+        return expression;
     }
 
     (void)parser_require_value(ctx, expression, expression_token);

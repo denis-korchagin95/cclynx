@@ -916,3 +916,24 @@ OP_RETURN t2
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate OP_CAST for each nested cast")
+@given("stdin")
+int main(void) {
+    char c;
+    c = 5;
+    return (int) (unsigned char) (long) c;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 5, t0
+OP_STORE c, t0
+OP_LOAD c, t1
+OP_CAST t1, t2
+OP_CAST t2, t3
+OP_CAST t3, t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest
