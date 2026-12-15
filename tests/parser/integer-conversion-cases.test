@@ -435,3 +435,387 @@ int f(unsigned int a, long b) {
 @expectOutput("stderr")
 
 @endtest
+
+@test("It should warn about sign-conversion only where an implicit conversion to 'char' may change the value")
+@given("stdin")
+int f(void) {
+    signed char sc;
+    unsigned char uc;
+    int i;
+    unsigned int ui;
+    long l;
+    unsigned long ul;
+    char c;
+    c = sc;
+    c = uc;
+    c = i;
+    c = ui;
+    c = l;
+    c = ul;
+    return (int) c;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:10:7: WARNING: implicit conversion changes signedness from 'unsigned char' to 'char', use an explicit cast
+
+@endtest
+
+@test("It should warn about sign-conversion only where an implicit conversion to 'signed char' may change the value")
+@given("stdin")
+int f(void) {
+    char c;
+    unsigned char uc;
+    int i;
+    unsigned int ui;
+    long l;
+    unsigned long ul;
+    signed char sc;
+    sc = c;
+    sc = uc;
+    sc = i;
+    sc = ui;
+    sc = l;
+    sc = ul;
+    return (int) sc;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:10:8: WARNING: implicit conversion changes signedness from 'unsigned char' to 'signed char', use an explicit cast
+
+@endtest
+
+@test("It should warn about sign-conversion only where an implicit conversion to 'unsigned char' may change the value")
+@given("stdin")
+int f(void) {
+    char c;
+    signed char sc;
+    int i;
+    unsigned int ui;
+    long l;
+    unsigned long ul;
+    unsigned char uc;
+    uc = c;
+    uc = sc;
+    uc = i;
+    uc = ui;
+    uc = l;
+    uc = ul;
+    return (int) uc;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:9:8: WARNING: implicit conversion changes signedness from 'char' to 'unsigned char', use an explicit cast
+{{any}}:10:8: WARNING: implicit conversion changes signedness from 'signed char' to 'unsigned char', use an explicit cast
+
+@endtest
+
+@test("It should warn about sign-conversion only where an implicit conversion to 'int' may change the value")
+@given("stdin")
+int f(void) {
+    char c;
+    signed char sc;
+    unsigned char uc;
+    unsigned int ui;
+    long l;
+    unsigned long ul;
+    int i;
+    i = c;
+    i = sc;
+    i = uc;
+    i = ui;
+    i = l;
+    i = ul;
+    return (int) i;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:12:7: WARNING: implicit conversion changes signedness from 'unsigned int' to 'int', use an explicit cast
+{{any}}:14:7: WARNING: implicit conversion changes signedness from 'unsigned long' to 'int', use an explicit cast
+
+@endtest
+
+@test("It should warn about sign-conversion only where an implicit conversion to 'unsigned int' may change the value")
+@given("stdin")
+int f(void) {
+    char c;
+    signed char sc;
+    unsigned char uc;
+    int i;
+    long l;
+    unsigned long ul;
+    unsigned int ui;
+    ui = c;
+    ui = sc;
+    ui = uc;
+    ui = i;
+    ui = l;
+    ui = ul;
+    return (int) ui;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:12:8: WARNING: implicit conversion changes signedness from 'int' to 'unsigned int', use an explicit cast
+{{any}}:13:8: WARNING: implicit conversion changes signedness from 'long' to 'unsigned int', use an explicit cast
+
+@endtest
+
+@test("It should warn about sign-conversion only where an implicit conversion to 'long' may change the value")
+@given("stdin")
+int f(void) {
+    char c;
+    signed char sc;
+    unsigned char uc;
+    int i;
+    unsigned int ui;
+    unsigned long ul;
+    long l;
+    l = c;
+    l = sc;
+    l = uc;
+    l = i;
+    l = ui;
+    l = ul;
+    return (int) l;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:14:7: WARNING: implicit conversion changes signedness from 'unsigned long' to 'long', use an explicit cast
+
+@endtest
+
+@test("It should warn about sign-conversion only where an implicit conversion to 'unsigned long' may change the value")
+@given("stdin")
+int f(void) {
+    char c;
+    signed char sc;
+    unsigned char uc;
+    int i;
+    unsigned int ui;
+    long l;
+    unsigned long ul;
+    ul = c;
+    ul = sc;
+    ul = uc;
+    ul = i;
+    ul = ui;
+    ul = l;
+    return (int) ul;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:12:8: WARNING: implicit conversion changes signedness from 'int' to 'unsigned long', use an explicit cast
+{{any}}:14:8: WARNING: implicit conversion changes signedness from 'long' to 'unsigned long', use an explicit cast
+
+@endtest
+
+@test("It should not warn about explicit conversions to 'char'")
+@given("stdin")
+int f(void) {
+    signed char sc;
+    unsigned char uc;
+    int i;
+    unsigned int ui;
+    long l;
+    unsigned long ul;
+    char c;
+    c = (char) sc;
+    c = (char) uc;
+    c = (char) i;
+    c = (char) ui;
+    c = (char) l;
+    c = (char) ul;
+    return (int) c;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about explicit conversions to 'signed char'")
+@given("stdin")
+int f(void) {
+    char c;
+    unsigned char uc;
+    int i;
+    unsigned int ui;
+    long l;
+    unsigned long ul;
+    signed char sc;
+    sc = (signed char) c;
+    sc = (signed char) uc;
+    sc = (signed char) i;
+    sc = (signed char) ui;
+    sc = (signed char) l;
+    sc = (signed char) ul;
+    return (int) sc;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about explicit conversions to 'unsigned char'")
+@given("stdin")
+int f(void) {
+    char c;
+    signed char sc;
+    int i;
+    unsigned int ui;
+    long l;
+    unsigned long ul;
+    unsigned char uc;
+    uc = (unsigned char) c;
+    uc = (unsigned char) sc;
+    uc = (unsigned char) i;
+    uc = (unsigned char) ui;
+    uc = (unsigned char) l;
+    uc = (unsigned char) ul;
+    return (int) uc;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about explicit conversions to 'int'")
+@given("stdin")
+int f(void) {
+    char c;
+    signed char sc;
+    unsigned char uc;
+    unsigned int ui;
+    long l;
+    unsigned long ul;
+    int i;
+    i = (int) c;
+    i = (int) sc;
+    i = (int) uc;
+    i = (int) ui;
+    i = (int) l;
+    i = (int) ul;
+    return (int) i;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about explicit conversions to 'unsigned int'")
+@given("stdin")
+int f(void) {
+    char c;
+    signed char sc;
+    unsigned char uc;
+    int i;
+    long l;
+    unsigned long ul;
+    unsigned int ui;
+    ui = (unsigned int) c;
+    ui = (unsigned int) sc;
+    ui = (unsigned int) uc;
+    ui = (unsigned int) i;
+    ui = (unsigned int) l;
+    ui = (unsigned int) ul;
+    return (int) ui;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about explicit conversions to 'long'")
+@given("stdin")
+int f(void) {
+    char c;
+    signed char sc;
+    unsigned char uc;
+    int i;
+    unsigned int ui;
+    unsigned long ul;
+    long l;
+    l = (long) c;
+    l = (long) sc;
+    l = (long) uc;
+    l = (long) i;
+    l = (long) ui;
+    l = (long) ul;
+    return (int) l;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about explicit conversions to 'unsigned long'")
+@given("stdin")
+int f(void) {
+    char c;
+    signed char sc;
+    unsigned char uc;
+    int i;
+    unsigned int ui;
+    long l;
+    unsigned long ul;
+    ul = (unsigned long) c;
+    ul = (unsigned long) sc;
+    ul = (unsigned long) uc;
+    ul = (unsigned long) i;
+    ul = (unsigned long) ui;
+    ul = (unsigned long) l;
+    return (int) ul;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should not warn about sign-conversion from 'unsigned int' assigned to 'long'")
+@given("stdin")
+long f(unsigned int a) {
+    long b;
+    b = a;
+    return b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should warn about sign-conversion from 'long' returned as 'unsigned long'")
+@given("stdin")
+unsigned long f(long a) {
+    return a;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:13: WARNING: implicit conversion changes signedness from 'long' to 'unsigned long', use an explicit cast
+
+@endtest
+
+@test("It should warn about sign-conversion from 'unsigned long' passed as 'long'")
+@given("stdin")
+long g(long a) {
+    return a;
+}
+
+long f(unsigned long a) {
+    return g(a);
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:12: WARNING: implicit conversion changes signedness from 'unsigned long' to 'long', use an explicit cast
+
+@endtest
+
+@test("It should warn about sign-conversion from 'long' assigned to 'unsigned int'")
+@given("stdin")
+unsigned int f(long a) {
+    unsigned int b;
+    b = a;
+    return b;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+{{any}}:3:7: WARNING: implicit conversion changes signedness from 'long' to 'unsigned int', use an explicit cast
+
+@endtest

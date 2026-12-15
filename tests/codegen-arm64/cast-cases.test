@@ -1,0 +1,1216 @@
+@test("It should convert 'char' to every integer type")
+@given("stdin")
+int to_char(void) {
+    char a;
+    a = 1;
+    return (int) (char) a;
+}
+
+int to_signed_char(void) {
+    char a;
+    a = 1;
+    return (int) (signed char) a;
+}
+
+int to_unsigned_char(void) {
+    char a;
+    a = 1;
+    return (int) (unsigned char) a;
+}
+
+int to_int(void) {
+    char a;
+    a = 1;
+    return (int) (int) a;
+}
+
+int to_unsigned_int(void) {
+    char a;
+    a = 1;
+    return (int) (unsigned int) a;
+}
+
+int to_long(void) {
+    char a;
+    a = 1;
+    return (int) (long) a;
+}
+
+int to_unsigned_long(void) {
+    char a;
+    a = 1;
+    return (int) (unsigned long) a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _to_char
+_to_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_signed_char
+_to_signed_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_char
+_to_unsigned_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    uxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_int
+_to_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_int
+_to_unsigned_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_long
+_to_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    sxtw x9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_long
+_to_unsigned_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    sxtw x9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should convert 'signed char' to every integer type")
+@given("stdin")
+int to_char(void) {
+    signed char a;
+    a = 1;
+    return (int) (char) a;
+}
+
+int to_signed_char(void) {
+    signed char a;
+    a = 1;
+    return (int) (signed char) a;
+}
+
+int to_unsigned_char(void) {
+    signed char a;
+    a = 1;
+    return (int) (unsigned char) a;
+}
+
+int to_int(void) {
+    signed char a;
+    a = 1;
+    return (int) (int) a;
+}
+
+int to_unsigned_int(void) {
+    signed char a;
+    a = 1;
+    return (int) (unsigned int) a;
+}
+
+int to_long(void) {
+    signed char a;
+    a = 1;
+    return (int) (long) a;
+}
+
+int to_unsigned_long(void) {
+    signed char a;
+    a = 1;
+    return (int) (unsigned long) a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _to_char
+_to_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_signed_char
+_to_signed_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_char
+_to_unsigned_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    uxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_int
+_to_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_int
+_to_unsigned_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_long
+_to_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    sxtw x9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_long
+_to_unsigned_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrsb w9, [sp, #0]
+    sxtw x9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should convert 'unsigned char' to every integer type")
+@given("stdin")
+int to_char(void) {
+    unsigned char a;
+    a = 1;
+    return (int) (char) a;
+}
+
+int to_signed_char(void) {
+    unsigned char a;
+    a = 1;
+    return (int) (signed char) a;
+}
+
+int to_unsigned_char(void) {
+    unsigned char a;
+    a = 1;
+    return (int) (unsigned char) a;
+}
+
+int to_int(void) {
+    unsigned char a;
+    a = 1;
+    return (int) (int) a;
+}
+
+int to_unsigned_int(void) {
+    unsigned char a;
+    a = 1;
+    return (int) (unsigned int) a;
+}
+
+int to_long(void) {
+    unsigned char a;
+    a = 1;
+    return (int) (long) a;
+}
+
+int to_unsigned_long(void) {
+    unsigned char a;
+    a = 1;
+    return (int) (unsigned long) a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _to_char
+_to_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrb w9, [sp, #0]
+    sxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_signed_char
+_to_signed_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrb w9, [sp, #0]
+    sxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_char
+_to_unsigned_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_int
+_to_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_int
+_to_unsigned_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_long
+_to_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_long
+_to_unsigned_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    strb w9, [sp, #0]
+    ldrb w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should convert 'int' to every integer type")
+@given("stdin")
+int to_char(void) {
+    int a;
+    a = 1;
+    return (int) (char) a;
+}
+
+int to_signed_char(void) {
+    int a;
+    a = 1;
+    return (int) (signed char) a;
+}
+
+int to_unsigned_char(void) {
+    int a;
+    a = 1;
+    return (int) (unsigned char) a;
+}
+
+int to_int(void) {
+    int a;
+    a = 1;
+    return (int) (int) a;
+}
+
+int to_unsigned_int(void) {
+    int a;
+    a = 1;
+    return (int) (unsigned int) a;
+}
+
+int to_long(void) {
+    int a;
+    a = 1;
+    return (int) (long) a;
+}
+
+int to_unsigned_long(void) {
+    int a;
+    a = 1;
+    return (int) (unsigned long) a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _to_char
+_to_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    sxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_signed_char
+_to_signed_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    sxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_char
+_to_unsigned_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    uxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_int
+_to_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_int
+_to_unsigned_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_long
+_to_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    sxtw x9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_long
+_to_unsigned_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    sxtw x9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should convert 'unsigned int' to every integer type")
+@given("stdin")
+int to_char(void) {
+    unsigned int a;
+    a = 1;
+    return (int) (char) a;
+}
+
+int to_signed_char(void) {
+    unsigned int a;
+    a = 1;
+    return (int) (signed char) a;
+}
+
+int to_unsigned_char(void) {
+    unsigned int a;
+    a = 1;
+    return (int) (unsigned char) a;
+}
+
+int to_int(void) {
+    unsigned int a;
+    a = 1;
+    return (int) (int) a;
+}
+
+int to_unsigned_int(void) {
+    unsigned int a;
+    a = 1;
+    return (int) (unsigned int) a;
+}
+
+int to_long(void) {
+    unsigned int a;
+    a = 1;
+    return (int) (long) a;
+}
+
+int to_unsigned_long(void) {
+    unsigned int a;
+    a = 1;
+    return (int) (unsigned long) a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _to_char
+_to_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    sxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_signed_char
+_to_signed_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    sxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_char
+_to_unsigned_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    uxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_int
+_to_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_int
+_to_unsigned_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_long
+_to_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_long
+_to_unsigned_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #1
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should convert 'long' to every integer type")
+@given("stdin")
+int to_char(void) {
+    long a;
+    a = 1;
+    return (int) (char) a;
+}
+
+int to_signed_char(void) {
+    long a;
+    a = 1;
+    return (int) (signed char) a;
+}
+
+int to_unsigned_char(void) {
+    long a;
+    a = 1;
+    return (int) (unsigned char) a;
+}
+
+int to_int(void) {
+    long a;
+    a = 1;
+    return (int) (int) a;
+}
+
+int to_unsigned_int(void) {
+    long a;
+    a = 1;
+    return (int) (unsigned int) a;
+}
+
+int to_long(void) {
+    long a;
+    a = 1;
+    return (int) (long) a;
+}
+
+int to_unsigned_long(void) {
+    long a;
+    a = 1;
+    return (int) (unsigned long) a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _to_char
+_to_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    sxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_signed_char
+_to_signed_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    sxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_char
+_to_unsigned_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    uxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_int
+_to_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_int
+_to_unsigned_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_long
+_to_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_long
+_to_unsigned_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should convert 'unsigned long' to every integer type")
+@given("stdin")
+int to_char(void) {
+    unsigned long a;
+    a = 1;
+    return (int) (char) a;
+}
+
+int to_signed_char(void) {
+    unsigned long a;
+    a = 1;
+    return (int) (signed char) a;
+}
+
+int to_unsigned_char(void) {
+    unsigned long a;
+    a = 1;
+    return (int) (unsigned char) a;
+}
+
+int to_int(void) {
+    unsigned long a;
+    a = 1;
+    return (int) (int) a;
+}
+
+int to_unsigned_int(void) {
+    unsigned long a;
+    a = 1;
+    return (int) (unsigned int) a;
+}
+
+int to_long(void) {
+    unsigned long a;
+    a = 1;
+    return (int) (long) a;
+}
+
+int to_unsigned_long(void) {
+    unsigned long a;
+    a = 1;
+    return (int) (unsigned long) a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _to_char
+_to_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    sxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_signed_char
+_to_signed_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    sxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_char
+_to_unsigned_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    uxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_int
+_to_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_int
+_to_unsigned_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_long
+_to_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_long
+_to_unsigned_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should convert 'signed long' to every integer type like 'long'")
+@given("stdin")
+int to_char(void) {
+    signed long a;
+    a = 1;
+    return (int) (char) a;
+}
+
+int to_signed_char(void) {
+    signed long a;
+    a = 1;
+    return (int) (signed char) a;
+}
+
+int to_unsigned_char(void) {
+    signed long a;
+    a = 1;
+    return (int) (unsigned char) a;
+}
+
+int to_int(void) {
+    signed long a;
+    a = 1;
+    return (int) (int) a;
+}
+
+int to_unsigned_int(void) {
+    signed long a;
+    a = 1;
+    return (int) (unsigned int) a;
+}
+
+int to_long(void) {
+    signed long a;
+    a = 1;
+    return (int) (long) a;
+}
+
+int to_unsigned_long(void) {
+    signed long a;
+    a = 1;
+    return (int) (unsigned long) a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _to_char
+_to_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    sxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_signed_char
+_to_signed_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    sxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_char
+_to_unsigned_char:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    uxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_int
+_to_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_int
+_to_unsigned_int:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_long
+_to_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.global _to_unsigned_long
+_to_unsigned_long:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov x9, #1
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should sign-extend a 'char' converted to 'unsigned long' with sxtb and then sxtw")
+@given("stdin")
+int main(void) {
+    int i;
+    i = 200;
+    unsigned long u;
+    u = (unsigned long) (char) i;
+    return (int) (u / 65536);
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #200
+    str w9, [sp, #0]
+    ldr w9, [sp, #0]
+    sxtb w9, w9
+    sxtw x9, w9
+    str x9, [sp, #8]
+    ldr x9, [sp, #8]
+    movz x10, #0x0
+    movk x10, #0x1, lsl #16
+    udiv x11, x9, x10
+    mov w0, w11
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should zero-extend a 'long' converted to 'unsigned char' with uxtb")
+@given("stdin")
+int main(void) {
+    long a;
+    a = 65536;
+    a = a * 65536 + 300;
+    return (unsigned char) a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    movz x9, #0x0
+    movk x9, #0x1, lsl #16
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    movz x10, #0x0
+    movk x10, #0x1, lsl #16
+    mul x11, x9, x10
+    mov x9, #300
+    add x10, x11, x9
+    str x10, [sp, #0]
+    ldr x9, [sp, #0]
+    uxtb w9, w9
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should convert to 'signed long' with an explicit cast")
+@given("stdin")
+int main(void) {
+    unsigned int u;
+    u = 7;
+    int i;
+    i = -7;
+    signed long a;
+    a = (signed long) u + (signed long) i;
+    return (int) a;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    mov w9, #7
+    str w9, [sp, #0]
+    mov w9, #7
+    neg w10, w9
+    str w10, [sp, #4]
+    ldr w9, [sp, #0]
+    ldr w10, [sp, #4]
+    sxtw x10, w10
+    add x11, x9, x10
+    str x11, [sp, #8]
+    ldr x9, [sp, #8]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest

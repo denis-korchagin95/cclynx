@@ -446,3 +446,155 @@ int main(void)
 {{any}}:5:18: ERROR: cast to 'void' is not supported
 
 @endtest
+
+@test("An integer can be cast to signed long")
+@given("stdin")
+int main() {
+    int x;
+    x = 1;
+    return (signed long) x;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'x'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'int'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'x'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'int'
+        │       └── IntegerConstant: '1'
+        │           └── Type
+        │               ├── category: 'basic'
+        │               └── descriptor: 'int'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── CastExpression
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── CastExpression
+                    ├── Type
+                    │   ├── category: 'basic'
+                    │   └── descriptor: 'long'
+                    └── VariableExpression: 'x'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'int'
+
+@endtest
+
+@test("A long can be cast to unsigned char")
+@given("stdin")
+int main() {
+    long x;
+    x = 300;
+    return (unsigned char) x;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'x'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'long'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'x'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'long'
+        │       └── CastExpression
+        │           ├── Type
+        │           │   ├── category: 'basic'
+        │           │   └── descriptor: 'long'
+        │           └── IntegerConstant: '300'
+        │               └── Type
+        │                   ├── category: 'basic'
+        │                   └── descriptor: 'int'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── CastExpression
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── CastExpression
+                    ├── Type
+                    │   ├── category: 'basic'
+                    │   └── descriptor: 'unsigned char'
+                    └── VariableExpression: 'x'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'long'
+
+@endtest
+
+@test("A char can be cast to unsigned long")
+@given("stdin")
+int main() {
+    char c;
+    c = -1;
+    return (int) (unsigned long) c;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'c'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'char'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'c'
+        │       │   └── Type
+        │       │       ├── category: 'basic'
+        │       │       └── descriptor: 'char'
+        │       └── CastExpression
+        │           ├── Type
+        │           │   ├── category: 'basic'
+        │           │   └── descriptor: 'char'
+        │           └── UnaryExpression
+        │               ├── Operation: '-'
+        │               ├── Type
+        │               │   ├── category: 'basic'
+        │               │   └── descriptor: 'int'
+        │               └── Operand
+        │                   └── IntegerConstant: '1'
+        │                       └── Type
+        │                           ├── category: 'basic'
+        │                           └── descriptor: 'int'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── CastExpression
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── CastExpression
+                    ├── Type
+                    │   ├── category: 'basic'
+                    │   └── descriptor: 'unsigned long'
+                    └── VariableExpression: 'c'
+                        └── Type
+                            ├── category: 'basic'
+                            └── descriptor: 'char'
+
+@endtest

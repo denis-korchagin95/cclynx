@@ -78,7 +78,7 @@
 
 **Message:** "implicit conversion changes signedness from '<type>' to '<type>', use an explicit cast"
 
-**Trigger:** Implicit cast inserted between signed and unsigned in assignments, returns, or function arguments, or in arithmetic when the usual arithmetic conversions turn a possibly negative signed operand into an unsigned type (`unsigned long + int`). No warning when the unsigned operand is converted to a wider signed type (`unsigned int + long`).
+**Trigger:** Implicit cast inserted between signed and unsigned in assignments, returns, or function arguments, or in arithmetic when the usual arithmetic conversions turn a possibly negative signed operand into an unsigned type (`unsigned long + int`). No warning when an unsigned value is converted to a wider signed type, which keeps its value (`long b; b = u;` for `unsigned int u`, `unsigned int + long`). Only conversions between types of the same kind are checked: `char` types with each other, `int` and `long` types with each other.
 
 **Category:** signedness
 

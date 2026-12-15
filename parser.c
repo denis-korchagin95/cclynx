@@ -149,6 +149,7 @@ struct ast_node * parser_convert_implicitly(struct parser_context * ctx, struct 
     if (
         node->type->kind == target_type->kind
         && type_signedness_differs(node->type, target_type)
+        && !(type_is_unsigned(node->type) && node->type->size < target_type->size)
         && !ast_is_never_negative(node)
     ) {
         parser_report_warning(ctx, WARNING_SIGN_CONVERSION, token,

@@ -77,3 +77,53 @@ OP_RETURN t2
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate a cast to 'signed long' in IR")
+@given("stdin")
+int main() {
+    int x;
+    x = -5;
+    signed long y;
+    y = (signed long) x;
+    return (int) y;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 5, t0
+OP_NEG t0, t1
+OP_STORE x, t1
+OP_LOAD x, t2
+OP_CAST t2, t3
+OP_STORE y, t3
+OP_LOAD y, t4
+OP_CAST t4, t5
+OP_RETURN t5
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate casts between 'long' and 'char' in IR")
+@given("stdin")
+int main() {
+    long a;
+    a = 300;
+    char c;
+    c = (char) a;
+    return (int) (unsigned long) c;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 300, t0
+OP_STORE a, t0
+OP_LOAD a, t1
+OP_CAST t1, t2
+OP_STORE c, t2
+OP_LOAD c, t3
+OP_CAST t3, t4
+OP_CAST t4, t5
+OP_RETURN t5
+OP_FUNC_END
+
+@endtest
