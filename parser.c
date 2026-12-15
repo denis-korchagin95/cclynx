@@ -23,6 +23,12 @@ struct declaration_specifiers
     unsigned int modifiers;
 };
 
+struct declarator
+{
+    struct token * identifier_token;
+    struct type * type;
+};
+
 
 static struct ast_node * parse_translation_unit(struct parser_context * ctx);
 static struct ast_node * parse_expression(struct parser_context * ctx);
@@ -44,6 +50,9 @@ static struct ast_node * parse_unary_expression(struct parser_context * ctx);
 static struct ast_node * parse_primary_expression(struct parser_context * ctx);
 
 static void parse_function_parameter_list(struct parser_context * ctx, struct ast_node ** parameters, unsigned int * parameter_count);
+static bool parse_declarator(struct parser_context * ctx, struct type * type, struct declarator * declarator);
+static struct type * parse_pointer(struct parser_context * ctx, struct type * type);
+static bool parse_direct_declarator(struct parser_context * ctx, struct declarator * declarator);
 static struct ast_node * parse_number(struct parser_context * ctx, const struct token * token);
 void parse_declaration_specifiers(struct parser_context * ctx, struct declaration_specifiers * specifiers);
 struct type * resolve_type(struct declaration_specifiers * specifiers);
@@ -176,7 +185,7 @@ struct ast_node * parser_convert_implicitly(struct parser_context * ctx, struct 
     return parser_create_cast(ctx, node, target_type);
 }
 
-bool parser_require_value(struct parser_context * ctx, const struct ast_node * node, const struct token * token)
+bool parser_ensure_value(struct parser_context * ctx, const struct ast_node * node, const struct token * token)
 {
     assert(ctx != NULL);
     assert(node != NULL);
@@ -193,6 +202,108 @@ bool parser_require_value(struct parser_context * ctx, const struct ast_node * n
     }
 
     return false;
+}
+
+static bool parse_declarator(struct parser_context * ctx, struct type * type, struct declarator * declarator)
+{
+    assert(ctx != NULL);
+    assert(type != NULL);
+    assert(declarator != NULL);
+
+    if (token_is_punctuator(parser_peek_token(ctx), '*')) {
+        type = parse_pointer(ctx, type);
+    }
+
+    declarator->type = type;
+
+    return parse_direct_declarator(ctx, declarator);
+}
+
+static struct type * parse_pointer(struct parser_context * ctx, struct type * type)
+{
+    assert(ctx != NULL);
+    assert(type != NULL);
+
+    struct token * current_token = parser_get_token(ctx);
+    assert(token_is_punctuator(current_token, '*'));
+
+    current_token = parser_peek_token(ctx);
+
+    if (token_is_punctuator(current_token, '*')) {
+        parser_report_error(ctx, current_token, "pointer to pointer is not supported yet");
+        while (token_is_punctuator(parser_peek_token(ctx), '*')) {
+            (void)parser_get_token(ctx);
+        }
+    }
+
+    return type_pointer_to(ctx->pool, type);
+}
+
+static bool parse_direct_declarator(struct parser_context * ctx, struct declarator * declarator)
+{
+    assert(ctx != NULL);
+    assert(declarator != NULL);
+
+    struct token * current_token = parser_get_token(ctx);
+
+    if (current_token->kind != TOKEN_KIND_IDENTIFIER) {
+        parser_report_error(ctx, current_token, "expected identifier but got %s", token_stringify(current_token));
+        if (current_token != &eos_token) {
+            parser_putback_token(current_token, ctx);
+        }
+        return false;
+    }
+
+    if (token_is_keyword(current_token)) {
+        parser_report_error(ctx, current_token, "expected identifier but got keyword '%s'", current_token->identifier->name);
+        return false;
+    }
+
+    declarator->identifier_token = current_token;
+
+    return true;
+}
+
+bool parser_ensure_arithmetic_operand(struct parser_context * ctx, const struct ast_node * node, const struct token * token)
+{
+    assert(ctx != NULL);
+    assert(node != NULL);
+    assert(token != NULL);
+
+    if (!type_is_pointer(node->type)) {
+        return true;
+    }
+
+    parser_report_error(ctx, token, "invalid argument type '%s' to unary expression", type_stringify(node->type));
+
+    return false;
+}
+
+bool parser_ensure_non_pointer_condition(struct parser_context * ctx, const struct ast_node * node, const struct token * token)
+{
+    assert(ctx != NULL);
+    assert(node != NULL);
+    assert(token != NULL);
+
+    if (!type_is_pointer(node->type)) {
+        return true;
+    }
+
+    parser_report_error(ctx, token, "pointer of type '%s' used as a condition is not supported yet", type_stringify(node->type));
+
+    return false;
+}
+
+static bool parser_is_assignable(const struct type * target, const struct type * source)
+{
+    assert(target != NULL);
+    assert(source != NULL);
+
+    if (type_is_integer(target) && type_is_integer(source)) {
+        return true;
+    }
+
+    return type_is_same(target, source);
 }
 
 static void parser_synchronize_statement(struct parser_context * ctx)
@@ -395,8 +506,8 @@ struct ast_node * parse_if_statement(struct parser_context * ctx, struct token *
     struct token * condition_token = parser_peek_token(ctx);
     struct ast_node * condition = parse_expression(ctx);
 
-    if (condition != NULL) {
-        (void)parser_require_value(ctx, condition, condition_token);
+    if (condition != NULL && parser_ensure_value(ctx, condition, condition_token)) {
+        (void)parser_ensure_non_pointer_condition(ctx, condition, condition_token);
     }
 
     current_token = parser_get_token(ctx);
@@ -532,8 +643,14 @@ struct ast_node * parse_return_statement(struct parser_context * ctx)
             return NULL;
         }
 
-        if (ctx->current_function != NULL && !type_is_same(ctx->current_function->type, &type_void)) {
-            (void)parser_require_value(ctx, expression, expression_token);
+        if (
+            ctx->current_function != NULL
+            && !type_is_same(ctx->current_function->type, &type_void)
+            && parser_ensure_value(ctx, expression, expression_token)
+            && !parser_is_assignable(ctx->current_function->type, expression->type)
+        ) {
+            parser_report_error(ctx, expression_token, "returning '%s' from a function with incompatible result type '%s'",
+                type_stringify(expression->type), type_stringify(ctx->current_function->type));
         }
     }
 
@@ -592,7 +709,9 @@ struct ast_node * parse_while_statement(struct parser_context * ctx, struct toke
     struct ast_node * expression = parse_expression(ctx);
 
     if (expression != NULL) {
-        (void)parser_require_value(ctx, expression, condition_token);
+        if (parser_ensure_value(ctx, expression, condition_token)) {
+            (void)parser_ensure_non_pointer_condition(ctx, expression, condition_token);
+        }
     }
 
     current_token = parser_get_token(ctx);
@@ -680,22 +799,19 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
         return NULL;
     }
 
-    struct token * current_token = parser_get_token(ctx);
-    struct token * name_token = current_token;
+    struct declarator declarator;
 
-    if (current_token->kind != TOKEN_KIND_IDENTIFIER) {
-        parser_report_error(ctx, current_token, "expected identifier but got %s", token_stringify(current_token));
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+    if (!parse_declarator(ctx, type, &declarator)) {
         parser_synchronize_toplevel(ctx);
         return NULL;
     }
 
-    if (token_is_keyword(current_token)) {
-        parser_report_error(ctx, current_token, "expected identifier but got keyword '%s'", current_token->identifier->name);
-        parser_synchronize_toplevel(ctx);
-        return NULL;
+    struct token * current_token = declarator.identifier_token;
+    struct token * name_token = current_token;
+    type = declarator.type;
+
+    if (type_is_pointer(type)) {
+        parser_report_error(ctx, name_token, "pointer return types are not supported yet");
     }
 
     struct identifier * identifier = current_token->identifier;
@@ -820,31 +936,24 @@ struct ast_node * parse_declaration(struct parser_context * ctx)
         return NULL;
     }
 
+    struct declarator declarator;
+
+    if (!parse_declarator(ctx, type, &declarator)) {
+        parser_synchronize_statement(ctx);
+        return NULL;
+    }
+
+    struct token * current_token = declarator.identifier_token;
+    type = declarator.type;
+
     if (type->kind == TYPE_KIND_VOID) {
-        struct token * name_token = parser_get_token(ctx);
-        parser_report_error(ctx, name_token, "variable cannot have 'void' type");
-        if (name_token != &eos_token) {
-            parser_putback_token(name_token, ctx);
-        }
+        parser_report_error(ctx, current_token, "variable cannot have 'void' type");
         parser_synchronize_statement(ctx);
         return NULL;
     }
 
-    struct token * current_token = parser_get_token(ctx);
-
-    if (current_token->kind != TOKEN_KIND_IDENTIFIER) {
-        parser_report_error(ctx, current_token, "expected identifier but got %s", token_stringify(current_token));
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
-        parser_synchronize_statement(ctx);
-        return NULL;
-    }
-
-    if (token_is_keyword(current_token)) {
-        parser_report_error(ctx, current_token, "expected identifier but got keyword '%s'", current_token->identifier->name);
-        parser_synchronize_statement(ctx);
-        return NULL;
+    if (type_is_pointer(type) && type->base->kind == TYPE_KIND_VOID) {
+        parser_report_error(ctx, current_token, "pointer to 'void' is not supported yet");
     }
 
     struct identifier * identifier = current_token->identifier;
@@ -895,6 +1004,16 @@ struct ast_node * parse_assignment_expression(struct parser_context * ctx)
 
     struct ast_node * lhs = parse_binary_expression(ctx, BINARY_EXPRESSION_PRECEDENCE_LOWEST);
 
+    if (
+        lhs != NULL
+        && lhs->kind == AST_NODE_KIND_UNARY_EXPRESSION
+        && lhs->content.unary_expression.operation == UNARY_OPERATION_DEREFERENCE
+        && token_is_punctuator(parser_peek_token(ctx), '=')
+    ) {
+        parser_report_error(ctx, parser_peek_token(ctx), "assignment through a pointer is not supported yet");
+        return NULL;
+    }
+
     if (lhs == NULL || lhs->kind != AST_NODE_KIND_VARIABLE_EXPRESSION) {
         return lhs;
     }
@@ -911,7 +1030,10 @@ struct ast_node * parse_assignment_expression(struct parser_context * ctx)
         return NULL;
     }
 
-    (void)parser_require_value(ctx, initializer, initializer_token);
+    if (parser_ensure_value(ctx, initializer, initializer_token) && !parser_is_assignable(lhs->type, initializer->type)) {
+        parser_report_error(ctx, current_token, "assigning to '%s' from incompatible type '%s'",
+            type_stringify(lhs->type), type_stringify(initializer->type));
+    }
 
     initializer = parser_convert_implicitly(ctx, initializer, lhs->type, current_token);
 
@@ -946,6 +1068,10 @@ struct ast_node * parse_cast_expression(struct parser_context * ctx)
         return parse_postfix_expression(ctx);
     }
 
+    if (token_is_punctuator(parser_peek_token(ctx), '*')) {
+        type = parse_pointer(ctx, type);
+    }
+
     current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, ')')) {
@@ -968,7 +1094,14 @@ struct ast_node * parse_cast_expression(struct parser_context * ctx)
         return expression;
     }
 
-    (void)parser_require_value(ctx, expression, expression_token);
+    if (type_is_pointer(type)) {
+        parser_report_error(ctx, previous_token, "casts to pointer types are not supported yet");
+        return expression;
+    }
+
+    if (parser_ensure_value(ctx, expression, expression_token) && type_is_pointer(expression->type)) {
+        parser_report_error(ctx, previous_token, "cast from pointer type '%s' is not supported yet", type_stringify(expression->type));
+    }
 
     struct ast_node * cast_expression = ast_create_node(ctx->pool, AST_NODE_KIND_CAST_EXPRESSION, type);
     cast_expression->content.node = expression;
@@ -1118,7 +1251,7 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
 
         struct type * negate_type = &type_sint32;
 
-        if (parser_require_value(ctx, primary, operand_token)) {
+        if (parser_ensure_value(ctx, primary, operand_token) && parser_ensure_arithmetic_operand(ctx, primary, operand_token)) {
             primary = parser_promote_integer(ctx, primary);
             negate_type = primary->type;
         }
@@ -1141,7 +1274,7 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
 
         struct type * affirm_type = &type_sint32;
 
-        if (parser_require_value(ctx, operand, operand_token)) {
+        if (parser_ensure_value(ctx, operand, operand_token) && parser_ensure_arithmetic_operand(ctx, operand, operand_token)) {
             operand = parser_promote_integer(ctx, operand);
             affirm_type = operand->type;
         }
@@ -1162,7 +1295,9 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
             return NULL;
         }
 
-        (void)parser_require_value(ctx, primary, operand_token);
+        if (parser_ensure_value(ctx, primary, operand_token)) {
+            (void)parser_ensure_arithmetic_operand(ctx, primary, operand_token);
+        }
 
         {
             int nested_depth = 0;
@@ -1185,6 +1320,58 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
         logical_not->content.unary_expression.operation = UNARY_OPERATION_LOGICAL_NOT;
         logical_not->content.unary_expression.operand = primary;
         return logical_not;
+    }
+
+    if (token_is_punctuator(parser_peek_token(ctx), '&')) {
+        (void)parser_get_token(ctx);
+
+        struct token * operand_token = parser_peek_token(ctx);
+        struct ast_node * operand = parse_cast_expression(ctx);
+
+        if (operand == NULL) {
+            return NULL;
+        }
+
+        if (operand->kind != AST_NODE_KIND_VARIABLE_EXPRESSION) {
+            parser_report_error(ctx, operand_token, "cannot take the address of an rvalue of type '%s'", type_stringify(operand->type));
+            return NULL;
+        }
+
+        if (type_is_pointer(operand->type)) {
+            parser_report_error(ctx, operand_token, "pointer to pointer is not supported yet");
+            return NULL;
+        }
+
+        struct ast_node * address_of = ast_create_node(ctx->pool, AST_NODE_KIND_UNARY_EXPRESSION, type_pointer_to(ctx->pool, operand->type));
+        address_of->content.unary_expression.operation = UNARY_OPERATION_ADDRESS_OF;
+        address_of->content.unary_expression.operand = operand;
+        return address_of;
+    }
+
+    if (token_is_punctuator(parser_peek_token(ctx), '*')) {
+        (void)parser_get_token(ctx);
+
+        struct token * operand_token = parser_peek_token(ctx);
+        struct ast_node * operand = parse_cast_expression(ctx);
+
+        if (operand == NULL) {
+            return NULL;
+        }
+
+        struct type * dereference_type = &type_sint32;
+
+        if (parser_ensure_value(ctx, operand, operand_token)) {
+            if (type_is_pointer(operand->type)) {
+                dereference_type = operand->type->base;
+            } else {
+                parser_report_error(ctx, operand_token, "indirection requires pointer operand ('%s' invalid)", type_stringify(operand->type));
+            }
+        }
+
+        struct ast_node * dereference = ast_create_node(ctx->pool, AST_NODE_KIND_UNARY_EXPRESSION, dereference_type);
+        dereference->content.unary_expression.operation = UNARY_OPERATION_DEREFERENCE;
+        dereference->content.unary_expression.operand = operand;
+        return dereference;
     }
 
     return parse_primary_expression(ctx);
@@ -1323,19 +1510,17 @@ struct ast_node * parse_function_parameter(struct parser_context * ctx)
         return NULL;
     }
 
-    struct token * current_token = parser_get_token(ctx);
+    struct declarator declarator;
 
-    if (current_token->kind != TOKEN_KIND_IDENTIFIER) {
-        parser_report_error(ctx, current_token, "expected identifier but got %s", token_stringify(current_token));
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+    if (!parse_declarator(ctx, parameter_type, &declarator)) {
         return NULL;
     }
 
-    if (token_is_keyword(current_token)) {
-        parser_report_error(ctx, current_token, "expected identifier but got keyword '%s'", current_token->identifier->name);
-        return NULL;
+    struct token * current_token = declarator.identifier_token;
+    parameter_type = declarator.type;
+
+    if (type_is_pointer(parameter_type)) {
+        parser_report_error(ctx, current_token, "pointer parameters are not supported yet");
     }
 
     struct identifier * parameter_identifier = current_token->identifier;

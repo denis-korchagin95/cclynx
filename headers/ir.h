@@ -76,6 +76,8 @@ enum opcode
     OP_CALL,
     OP_ARG,
     OP_STORE_PARAM,
+    OP_ADDRESS_OF,
+    OP_LOAD_INDIRECT,
     OP_COUNT,
 };
 

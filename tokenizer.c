@@ -226,7 +226,7 @@ void tokenizer_get_one_token(struct tokenizer_context * ctx, struct source * sou
                     } else {
                         source_unget_char(source, next_char);
 
-                        token->kind = TOKEN_KIND_UNKNOWN_CHARACTER;
+                        token->kind = TOKEN_KIND_PUNCTUATOR;
                         token->span.offset = span_start;
                         token->span.length = 1;
                         token->span.position.line = span_line;

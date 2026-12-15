@@ -47,7 +47,7 @@ static void print_type_child_labeled(FILE * file, int depth, unsigned int * ance
 
     ancestors_info[type_depth] = 2;
     print_tree_connector(file, type_depth, ancestors_info);
-    fprintf(file, "category: 'basic'\n");
+    fprintf(file, "category: '%s'\n", type_is_pointer(type) ? "pointer" : "basic");
 
     ancestors_info[type_depth] = 0;
     print_tree_connector(file, type_depth, ancestors_info);
@@ -202,6 +202,8 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
                     case UNARY_OPERATION_NEGATE:      unary_op_str = "-"; break;
                     case UNARY_OPERATION_LOGICAL_NOT: unary_op_str = "!"; break;
                     case UNARY_OPERATION_AFFIRM:      unary_op_str = "+"; break;
+                    case UNARY_OPERATION_ADDRESS_OF:  unary_op_str = "&"; break;
+                    case UNARY_OPERATION_DEREFERENCE: unary_op_str = "*"; break;
                 }
                 fprintf(file, "UnaryExpression\n");
                 ancestors_info[depth] = 2;

@@ -1,0 +1,137 @@
+@test("It should generate IR for reading through a pointer")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    x = 42;
+    p = &x;
+    return *p;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 42, t0
+OP_STORE x, t0
+OP_ADDRESS_OF x, t1
+OP_STORE p, t1
+OP_LOAD p, t2
+OP_LOAD_INDIRECT t2, t3
+OP_RETURN t3
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR for reading a 'char' through a pointer")
+@given("stdin")
+int main() {
+    char c;
+    char *p;
+    c = 1;
+    p = &c;
+    return *p + 1;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_STORE c, t0
+OP_ADDRESS_OF c, t1
+OP_STORE p, t1
+OP_LOAD p, t2
+OP_LOAD_INDIRECT t2, t3
+OP_CAST t3, t4
+OP_CONST 1, t5
+OP_ADD t4, t5, t6
+OP_RETURN t6
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR for dereference of an address")
+@given("stdin")
+int main() {
+    int x;
+    x = 3;
+    return *&x;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 3, t0
+OP_STORE x, t0
+OP_ADDRESS_OF x, t1
+OP_LOAD_INDIRECT t1, t2
+OP_RETURN t2
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR for the address of a parameter")
+@given("stdin")
+int next(int a) {
+    int *p;
+    p = &a;
+    return *p + 1;
+}
+
+int main() {
+    return next(7);
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "next"
+OP_STORE_PARAM a, 0
+OP_ADDRESS_OF a, t0
+OP_STORE p, t0
+OP_LOAD p, t1
+OP_LOAD_INDIRECT t1, t2
+OP_CONST 1, t3
+OP_ADD t2, t3, t4
+OP_RETURN t4
+OP_FUNC_END
+
+OP_FUNC "main"
+OP_CONST 7, t0
+OP_ARG t0, 0
+OP_CALL "next", t1
+OP_RETURN t1
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR for a dereference in a loop condition")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    x = 0;
+    p = &x;
+    while (*p < 10) {
+        x = x + 3;
+    }
+    return *p;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 0, t0
+OP_STORE x, t0
+OP_ADDRESS_OF x, t1
+OP_STORE p, t1
+OP_LABEL ".L1"
+OP_LOAD p, t2
+OP_LOAD_INDIRECT t2, t3
+OP_CONST 10, t4
+OP_JUMP_IF_GTE t3, t4, ".L2"
+OP_LOAD x, t5
+OP_CONST 3, t6
+OP_ADD t5, t6, t7
+OP_STORE x, t7
+OP_JUMP ".L1"
+OP_LABEL ".L2"
+OP_LOAD p, t8
+OP_LOAD_INDIRECT t8, t9
+OP_RETURN t9
+OP_FUNC_END
+
+@endtest

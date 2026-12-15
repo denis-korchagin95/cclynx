@@ -19,6 +19,7 @@ static struct ir_operand * new_temporary_operand(struct ir_context * ctx, struct
 static void ir_generate_condition(struct ir_context * ctx, struct ir_function * function, struct ast_node * condition, struct ir_operand * jump_label);
 static size_t ir_allocate_local_variable(struct ir_context * ctx, const struct type * type);
 static void ir_generate_logical_expression(struct ir_context * ctx, struct ir_function * function, const struct ast_node * node, enum opcode code);
+static struct ir_operand * ir_variable_operand(struct ir_context * ctx, struct symbol * symbol);
 
 static const struct ir_opcode_info ir_opcodes[OP_COUNT] = {
     [OP_NOP]           = { "OP_NOP",           0,                              0, 0, 0 },
@@ -56,6 +57,8 @@ static const struct ir_opcode_info ir_opcodes[OP_COUNT] = {
     [OP_CALL]          = { "OP_CALL",          IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 0, 0 },
     [OP_ARG]           = { "OP_ARG",           IR_PRINT_OP1 | IR_PRINT_OP2,    0, 0, 0 },
     [OP_STORE_PARAM]   = { "OP_STORE_PARAM",   IR_PRINT_OP1 | IR_PRINT_OP2,    0, 0, 0 },
+    [OP_ADDRESS_OF]    = { "OP_ADDRESS_OF",    IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 1, 1 },
+    [OP_LOAD_INDIRECT] = { "OP_LOAD_INDIRECT", IR_PRINT_OP1 | IR_PRINT_RESULT, 1, 1, 1 },
 };
 
 const struct ir_opcode_info * ir_opcode_info(enum opcode code)
@@ -307,16 +310,7 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
             break;
         case AST_NODE_KIND_VARIABLE_EXPRESSION:
             {
-                struct ir_operand * variable = node->content.symbol->ir_operand;
-
-                if (variable == NULL) {
-                    variable = alloc_operand(ctx);
-                    variable->kind = OPERAND_KIND_VARIABLE;
-                    variable->content.variable.symbol = node->content.symbol;
-                    variable->content.variable.offset = ir_allocate_local_variable(ctx, node->content.symbol->type);
-                    variable->type = node->content.symbol->type;
-                    node->content.symbol->ir_operand = variable;
-                }
+                struct ir_operand * variable = ir_variable_operand(ctx, node->content.symbol);
 
                 ctx->last_variable = variable;
 
@@ -467,6 +461,19 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
                 break;
             }
 
+            if (node->content.unary_expression.operation == UNARY_OPERATION_ADDRESS_OF) {
+                const struct ast_node * operand = node->content.unary_expression.operand;
+                assert(operand->kind == AST_NODE_KIND_VARIABLE_EXPRESSION);
+
+                struct ir_instruction * instruction = ir_create_instruction(ctx, OP_ADDRESS_OF);
+                instruction->op1 = ir_variable_operand(ctx, operand->content.symbol);
+                instruction->result = new_temporary_operand(ctx, function);
+                instruction->result->type = node->type;
+
+                ir_emit(function, instruction);
+                break;
+            }
+
             {
                 struct ir_instruction * instruction = ir_create_instruction(ctx, OP_NOP);
 
@@ -476,6 +483,9 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
                         break;
                     case UNARY_OPERATION_LOGICAL_NOT:
                         instruction->code = OP_LOGICAL_NOT;
+                        break;
+                    case UNARY_OPERATION_DEREFERENCE:
+                        instruction->code = OP_LOAD_INDIRECT;
                         break;
                     default:
                         cclynx_fatal_error("FATAL ERROR: unknown unary operation\n");
@@ -790,6 +800,25 @@ static void ir_generate_logical_expression(struct ir_context * ctx, struct ir_fu
 
         ir_emit(function, tail);
     }
+}
+
+static struct ir_operand * ir_variable_operand(struct ir_context * ctx, struct symbol * symbol)
+{
+    assert(ctx != NULL);
+    assert(symbol != NULL);
+
+    if (symbol->ir_operand != NULL) {
+        return symbol->ir_operand;
+    }
+
+    struct ir_operand * variable = alloc_operand(ctx);
+    variable->kind = OPERAND_KIND_VARIABLE;
+    variable->content.variable.symbol = symbol;
+    variable->content.variable.offset = ir_allocate_local_variable(ctx, symbol->type);
+    variable->type = symbol->type;
+    symbol->ir_operand = variable;
+
+    return variable;
 }
 
 static size_t ir_allocate_local_variable(struct ir_context * ctx, const struct type * type)

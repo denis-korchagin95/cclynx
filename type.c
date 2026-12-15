@@ -1,25 +1,69 @@
 #include <assert.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "type.h"
 #include "error.h"
+#include "allocator.h"
 
-struct type type_void = {TYPE_KIND_VOID, 0, 0, 0};
-struct type type_sint32 = {TYPE_KIND_INTEGER, 4, 4, TYPE_MODIFIER_SIGNED};
-struct type type_uint32 = {TYPE_KIND_INTEGER, 4, 4, TYPE_MODIFIER_UNSIGNED};
-struct type type_sint64 = {TYPE_KIND_INTEGER, 8, 8, TYPE_MODIFIER_SIGNED | TYPE_MODIFIER_LONG};
-struct type type_uint64 = {TYPE_KIND_INTEGER, 8, 8, TYPE_MODIFIER_UNSIGNED | TYPE_MODIFIER_LONG};
-struct type type_sint8 = {TYPE_KIND_CHAR, 1, 1, TYPE_MODIFIER_SIGNED};
-struct type type_uint8 = {TYPE_KIND_CHAR, 1, 1, TYPE_MODIFIER_UNSIGNED};
+struct type type_void = {TYPE_KIND_VOID, 0, 0, 0, NULL, NULL};
+struct type type_sint32 = {TYPE_KIND_INTEGER, 4, 4, TYPE_MODIFIER_SIGNED, NULL, NULL};
+struct type type_uint32 = {TYPE_KIND_INTEGER, 4, 4, TYPE_MODIFIER_UNSIGNED, NULL, NULL};
+struct type type_sint64 = {TYPE_KIND_INTEGER, 8, 8, TYPE_MODIFIER_SIGNED | TYPE_MODIFIER_LONG, NULL, NULL};
+struct type type_uint64 = {TYPE_KIND_INTEGER, 8, 8, TYPE_MODIFIER_UNSIGNED | TYPE_MODIFIER_LONG, NULL, NULL};
+struct type type_sint8 = {TYPE_KIND_CHAR, 1, 1, TYPE_MODIFIER_SIGNED, NULL, NULL};
+struct type type_uint8 = {TYPE_KIND_CHAR, 1, 1, TYPE_MODIFIER_UNSIGNED, NULL, NULL};
 /*
  * plain 'char': a type distinct from 'signed char' and 'unsigned char' with implementation-defined signedness,
  * signed by default, the signedness is set once at startup by type_init_char()
  */
-struct type type_char = {TYPE_KIND_CHAR, 1, 1, TYPE_MODIFIER_SIGNED};
+struct type type_char = {TYPE_KIND_CHAR, 1, 1, TYPE_MODIFIER_SIGNED, NULL, NULL};
+
+#define TYPE_STRINGIFY_BUFFER_COUNT (4)
+#define TYPE_STRINGIFY_BUFFER_SIZE (64)
+
+static char stringify_buffers[TYPE_STRINGIFY_BUFFER_COUNT][TYPE_STRINGIFY_BUFFER_SIZE];
+static unsigned int stringify_buffer_index = 0;
+
+static const char * type_stringify_pointer(const struct type * type)
+{
+    assert(type != NULL);
+    assert(type_is_pointer(type));
+
+    char * buffer = stringify_buffers[stringify_buffer_index];
+    stringify_buffer_index = (stringify_buffer_index + 1) % TYPE_STRINGIFY_BUFFER_COUNT;
+
+    snprintf(buffer, TYPE_STRINGIFY_BUFFER_SIZE, "%s *", type_stringify(type->base));
+
+    return buffer;
+}
 
 void type_init_char(bool is_signed)
 {
     type_char.modifiers = is_signed ? TYPE_MODIFIER_SIGNED : TYPE_MODIFIER_UNSIGNED;
+}
+
+struct type * type_pointer_to(struct memory_blob_pool * pool, struct type * base)
+{
+    assert(pool != NULL);
+    assert(base != NULL);
+    assert(!type_is_pointer(base));
+
+    if (base->pointer_type != NULL) {
+        return base->pointer_type;
+    }
+
+    struct type * pointer = memory_blob_pool_alloc(pool, sizeof(struct type));
+    memset(pointer, 0, sizeof(struct type));
+    pointer->kind = TYPE_KIND_POINTER;
+    pointer->size = 8;
+    pointer->alignment = 8;
+    pointer->base = base;
+
+    base->pointer_type = pointer;
+
+    return pointer;
 }
 
 const char * type_stringify(const struct type * type)
@@ -45,6 +89,8 @@ const char * type_stringify(const struct type * type)
                 return "unsigned char";
             }
             return "signed char";
+        case TYPE_KIND_POINTER:
+            return type_stringify_pointer(type);
         default:
             return "<unknown type>";
     }

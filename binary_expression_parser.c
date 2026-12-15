@@ -119,6 +119,8 @@ struct ast_node * parse_binary_expression(struct parser_context * ctx, enum bina
 
         if (lhs->type->kind == TYPE_KIND_VOID || rhs->type->kind == TYPE_KIND_VOID) {
             parser_report_error(ctx, current_token, "invalid operand of type 'void' to %s", token_stringify(current_token));
+        } else if (type_is_pointer(lhs->type) || type_is_pointer(rhs->type)) {
+            parser_report_error(ctx, current_token, "invalid operands to binary expression ('%s' and '%s')", type_stringify(lhs->type), type_stringify(rhs->type));
         } else {
             switch (entry->kind) {
                 case BINARY_OPERATOR_KIND_LOGICAL:

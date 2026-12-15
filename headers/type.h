@@ -16,6 +16,7 @@ enum type_kind
     TYPE_KIND_VOID,
     TYPE_KIND_INTEGER,
     TYPE_KIND_CHAR,
+    TYPE_KIND_POINTER,
 };
 
 struct type
@@ -24,7 +25,11 @@ struct type
     size_t size;
     size_t alignment;
     unsigned int modifiers;
+    struct type * base;
+    struct type * pointer_type;
 };
+
+struct memory_blob_pool;
 
 extern struct type type_sint32;
 extern struct type type_uint32;
@@ -64,6 +69,13 @@ static inline int type_is_integer(const struct type * t)
     return t->kind == TYPE_KIND_INTEGER || t->kind == TYPE_KIND_CHAR;
 }
 
+static inline int type_is_pointer(const struct type * t)
+{
+    assert(t != NULL);
+
+    return t->kind == TYPE_KIND_POINTER;
+}
+
 static inline int type_signedness_differs(const struct type * a, const struct type * b)
 {
     assert(a != NULL);
@@ -76,5 +88,6 @@ const char * type_stringify(const struct type * type);
 struct type * type_usual_arithmetic_conversion(struct type * lhs, struct type * rhs);
 long long int type_convert_value(const struct type * type, long long int value);
 void type_init_char(bool is_signed);
+struct type * type_pointer_to(struct memory_blob_pool * pool, struct type * base);
 
 #endif /* CCLYNX_TYPE_H */

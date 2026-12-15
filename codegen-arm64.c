@@ -836,6 +836,23 @@ void codegen_arm64_generate(struct codegen_context * ctx, struct ir_program * pr
                     push_reg(ctx, result_reg);
                 }
                 break;
+            case OP_ADDRESS_OF:
+                {
+                    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, CODEGEN_REG_WIDTH_64);
+                    fprintf(file, "    add %s, sp, #%zu\n", result_reg->name, instruction->op1->content.variable.offset);
+                    push_reg(ctx, result_reg);
+                }
+                break;
+            case OP_LOAD_INDIRECT:
+                {
+                    const struct type * result_type = instruction->result->type;
+                    struct codegen_reg * address_reg = pop_reg(ctx);
+                    struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, reg_width_of(result_type));
+                    fprintf(file, "    %s %s, [%s]\n", load_mnemonic(result_type), result_reg->name, address_reg->name);
+                    free_reg(address_reg);
+                    push_reg(ctx, result_reg);
+                }
+                break;
             default:
                 cclynx_fatal_error("FATAL ERROR: unknown instruction\n");
         }
