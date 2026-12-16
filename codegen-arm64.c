@@ -6,7 +6,7 @@
 #include "codegen-arm64.h"
 #include "ir.h"
 #include "identifier.h"
-#include "util.h"
+#include "allocator.h"
 #include "type.h"
 #include "error.h"
 
@@ -21,10 +21,22 @@ static const char * store_mnemonic(const struct type * type)
         case 8:
             return "str";
         default:
-            cclynx_fatal_error("FATAL ERROR: unsupported store size %zu for type '%s'\n", type->size, type_stringify(type));
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: unsupported store size %zu for type '%s'\n", type->size, type_stringify(type));
+            cclynx_fatal_error(error_message);
     }
 
     return NULL;
+}
+
+static const char * extend_byte_mnemonic(const struct type * type)
+{
+    assert(type != NULL);
+
+    if (type_is_unsigned(type)) {
+        return "uxtb";
+    }
+
+    return "sxtb";
 }
 
 static const char * load_mnemonic(const struct type * type)
@@ -33,12 +45,16 @@ static const char * load_mnemonic(const struct type * type)
 
     switch (type->size) {
         case 1:
-            return type_is_unsigned(type) ? "ldrb" : "ldrsb";
+            if (type_is_unsigned(type)) {
+                return "ldrb";
+            }
+            return "ldrsb";
         case 4:
         case 8:
             return "ldr";
         default:
-            cclynx_fatal_error("FATAL ERROR: unsupported load size %zu for type '%s'\n", type->size, type_stringify(type));
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: unsupported load size %zu for type '%s'\n", type->size, type_stringify(type));
+            cclynx_fatal_error(error_message);
     }
 
     return NULL;
@@ -55,7 +71,8 @@ static enum codegen_reg_width reg_width_of(const struct type * type)
         case 8:
             return CODEGEN_REG_WIDTH_64;
         default:
-            cclynx_fatal_error("FATAL ERROR: unsupported register width for size %zu of type '%s'\n", type->size, type_stringify(type));
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: unsupported register width for size %zu of type '%s'\n", type->size, type_stringify(type));
+            cclynx_fatal_error(error_message);
     }
 
     return CODEGEN_REG_WIDTH_32;
@@ -64,8 +81,8 @@ static enum codegen_reg_width reg_width_of(const struct type * type)
 #define CODEGEN_ABI_REG_COUNT (3)
 
 static const char * const abi_regs[CODEGEN_REG_WIDTH_COUNT][CODEGEN_ABI_REG_COUNT] = {
-    [CODEGEN_REG_WIDTH_32] = { "w0", "w1", "w2" },
-    [CODEGEN_REG_WIDTH_64] = { "x0", "x1", "x2" },
+    { "w0", "w1", "w2" },
+    { "x0", "x1", "x2" },
 };
 
 static const char * abi_reg(unsigned int index, enum codegen_reg_width width)
@@ -77,7 +94,7 @@ static const char * abi_reg(unsigned int index, enum codegen_reg_width width)
 }
 
 static const struct codegen_reg initial_regs[CODEGEN_REG_WIDTH_COUNT][CODEGEN_REG_COUNT] = {
-    [CODEGEN_REG_WIDTH_32] = {
+    {
         { "w9",  CODEGEN_REG_KIND_INTEGER, CODEGEN_REG_WIDTH_32, 0, },
         { "w10", CODEGEN_REG_KIND_INTEGER, CODEGEN_REG_WIDTH_32, 0, },
         { "w11", CODEGEN_REG_KIND_INTEGER, CODEGEN_REG_WIDTH_32, 0, },
@@ -86,7 +103,7 @@ static const struct codegen_reg initial_regs[CODEGEN_REG_WIDTH_COUNT][CODEGEN_RE
         { "w14", CODEGEN_REG_KIND_INTEGER, CODEGEN_REG_WIDTH_32, 0, },
         { "w15", CODEGEN_REG_KIND_INTEGER, CODEGEN_REG_WIDTH_32, 0, },
     },
-    [CODEGEN_REG_WIDTH_64] = {
+    {
         { "x9",  CODEGEN_REG_KIND_INTEGER, CODEGEN_REG_WIDTH_64, 0, },
         { "x10", CODEGEN_REG_KIND_INTEGER, CODEGEN_REG_WIDTH_64, 0, },
         { "x11", CODEGEN_REG_KIND_INTEGER, CODEGEN_REG_WIDTH_64, 0, },
@@ -133,6 +150,7 @@ static unsigned int alloc_spill_slot(struct codegen_context * ctx)
         }
     }
     cclynx_fatal_error("FATAL ERROR: out of spill slots\n");
+    return 0;
 }
 
 static size_t spill_slot_offset(const struct codegen_context * ctx, unsigned int slot)
@@ -221,6 +239,7 @@ static struct codegen_reg * alloc_reg(struct codegen_context * ctx, enum codegen
     }
 
     cclynx_fatal_error("FATAL ERROR: too many registers\n");
+    return NULL;
 }
 
 static struct codegen_reg * pop_reg(struct codegen_context * ctx)
@@ -454,22 +473,43 @@ struct arm64_opcode_info
 };
 
 static const struct arm64_opcode_info arm64_opcodes[OP_COUNT] = {
-    [OP_ADD]         = { "add",  "add"  },
-    [OP_SUB]         = { "sub",  "sub"  },
-    [OP_MUL]         = { "mul",  "mul"  },
-    [OP_DIV]         = { "sdiv", "udiv" },
-    [OP_LT]          = { "lt",   "lo"   },
-    [OP_GT]          = { "gt",   "hi"   },
-    [OP_LTE]         = { "le",   "ls"   },
-    [OP_GTE]         = { "ge",   "hs"   },
-    [OP_EQ]          = { "eq",   "eq"   },
-    [OP_NE]          = { "ne",   "ne"   },
-    [OP_JUMP_IF_LT]  = { "lt",   "lo"   },
-    [OP_JUMP_IF_GT]  = { "gt",   "hi"   },
-    [OP_JUMP_IF_LTE] = { "le",   "ls"   },
-    [OP_JUMP_IF_GTE] = { "ge",   "hs"   },
-    [OP_JUMP_IF_EQ]  = { "eq",   "eq"   },
-    [OP_JUMP_IF_NE]  = { "ne",   "ne"   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { "lt",   "lo"   },
+    { "gt",   "hi"   },
+    { "le",   "ls"   },
+    { "ge",   "hs"   },
+    { "eq",   "eq"   },
+    { "ne",   "ne"   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { "lt",   "lo"   },
+    { "gt",   "hi"   },
+    { "le",   "ls"   },
+    { "ge",   "hs"   },
+    { "ne",   "ne"   },
+    { "eq",   "eq"   },
+    { NULL,   NULL   },
+    { "add",  "add"  },
+    { "mul",  "mul"  },
+    { "sdiv", "udiv" },
+    { NULL,   NULL   },
+    { "sub",  "sub"  },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
+    { NULL,   NULL   },
 };
 
 static const char * arm64_opcode_name(enum opcode code, const struct type * type)
@@ -477,11 +517,15 @@ static const char * arm64_opcode_name(enum opcode code, const struct type * type
     assert(type != NULL);
 
     if ((unsigned int) code >= OP_COUNT || arm64_opcodes[code].signed_name == NULL) {
-        cclynx_fatal_error("FATAL ERROR: no ARM64 mnemonic for IR opcode %s\n", ir_opcode_info(code)->name);
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: no ARM64 mnemonic for IR opcode %s\n", ir_opcode_info(code)->name);
+        cclynx_fatal_error(error_message);
     }
 
     const struct arm64_opcode_info * info = &arm64_opcodes[code];
-    return type_is_unsigned(type) ? info->unsigned_name : info->signed_name;
+    if (type_is_unsigned(type)) {
+        return info->unsigned_name;
+    }
+    return info->signed_name;
 }
 
 static void emit_binary(struct codegen_context * ctx, FILE * output, const struct ir_instruction * instruction)
@@ -682,7 +726,10 @@ void codegen_arm64_generate(struct codegen_context * ctx, struct ir_program * pr
                     struct codegen_reg * op1_reg = pop_reg(ctx);
                     struct codegen_reg * quotient_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, result_width);
                     struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, result_width);
-                    const char * div_op = type_is_unsigned(instruction->result->type) ? "udiv" : "sdiv";
+                    const char * div_op = "sdiv";
+                    if (type_is_unsigned(instruction->result->type)) {
+                        div_op = "udiv";
+                    }
                     fprintf(file, "    %s %s, %s, %s\n", div_op, quotient_reg->name, op1_reg->name, op2_reg->name);
                     fprintf(file, "    msub %s, %s, %s, %s\n", result_reg->name, quotient_reg->name, op2_reg->name, op1_reg->name);
                     free_reg(op1_reg);
@@ -710,13 +757,16 @@ void codegen_arm64_generate(struct codegen_context * ctx, struct ir_program * pr
                     if (to_width == CODEGEN_REG_WIDTH_32) {
                         reg = resize_reg(ctx, reg, to_width);
                     }
-                    const struct ir_instruction * next = i + 1 < func->instruction_count ? func->instructions[i + 1] : NULL;
+                    const struct ir_instruction * next = NULL;
+                    if (i + 1 < func->instruction_count) {
+                        next = func->instructions[i + 1];
+                    }
                     int is_stored_as_byte = next != NULL
                         && next->code == OP_STORE
                         && next->op2 == instruction->result
                         && next->op1->type->size == 1;
                     if (to->size == 1 && (from->size != 1 || type_signedness_differs(from, to)) && !is_stored_as_byte) {
-                        fprintf(file, "    %s %s, %s\n", type_is_unsigned(to) ? "uxtb" : "sxtb", reg->name, reg->name);
+                        fprintf(file, "    %s %s, %s\n", extend_byte_mnemonic(to), reg->name, reg->name);
                     }
                     if (to_width == CODEGEN_REG_WIDTH_64 && reg->width == CODEGEN_REG_WIDTH_32) {
                         struct codegen_reg * wide_reg = resize_reg(ctx, reg, to_width);
@@ -796,7 +846,10 @@ void codegen_arm64_generate(struct codegen_context * ctx, struct ir_program * pr
                         if (entry->kind != CODEGEN_STACK_ENTRY_REAL) {
                             continue;
                         }
-                        size_t entry_size = entry->width == CODEGEN_REG_WIDTH_64 ? 8 : 4;
+                        size_t entry_size = 4;
+                        if (entry->width == CODEGEN_REG_WIDTH_64) {
+                            entry_size = 8;
+                        }
                         save_offsets[j] = align_up(save_size, entry_size);
                         save_size = save_offsets[j] + entry_size;
                     }
@@ -829,7 +882,7 @@ void codegen_arm64_generate(struct codegen_context * ctx, struct ir_program * pr
                     const struct type * result_type = instruction->result->type;
                     struct codegen_reg * result_reg = alloc_reg(ctx, CODEGEN_REG_KIND_INTEGER, reg_width_of(result_type));
                     if (result_type->size == 1) {
-                        fprintf(file, "    %s %s, %s\n", type_is_unsigned(result_type) ? "uxtb" : "sxtb", result_reg->name, abi_reg(0, result_reg->width));
+                        fprintf(file, "    %s %s, %s\n", extend_byte_mnemonic(result_type), result_reg->name, abi_reg(0, result_reg->width));
                     } else {
                         fprintf(file, "    mov %s, %s\n", result_reg->name, abi_reg(0, result_reg->width));
                     }

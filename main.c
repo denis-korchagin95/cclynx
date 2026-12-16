@@ -46,7 +46,11 @@ int main(const int argc, const char * argv[])
     warning_init_default(&warning_flags);
     target = target_default();
     parse_options(argc, argv);
-    type_init_char(is_char_signedness_given ? is_char_default_signed : target->is_char_signed);
+    if (is_char_signedness_given) {
+        type_init_char(is_char_default_signed);
+    } else {
+        type_init_char(target->is_char_signed);
+    }
 
     for (int i = 1; i < argc; ++i) {
         if (
@@ -198,7 +202,8 @@ void parse_options(const int argc, const char * argv[])
                 cclynx_fatal_error("FATAL ERROR: missing warning name after -Wno-\n");
             }
             if (!warning_disable_by_name(&warning_flags, name)) {
-                cclynx_fatal_error("FATAL ERROR: unknown warning \"%s\"\n", name);
+                snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: unknown warning \"%s\"\n", name);
+                cclynx_fatal_error(error_message);
             }
             continue;
         }
@@ -212,7 +217,8 @@ void parse_options(const int argc, const char * argv[])
             const char * triple = arg + sizeof("--target=") - 1;
             target = target_find(triple);
             if (target == NULL) {
-                cclynx_fatal_error("FATAL ERROR: unsupported target \"%s\", supported: %s\n", triple, target_supported_triples());
+                snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: unsupported target \"%s\", supported: %s\n", triple, target_supported_triples());
+                cclynx_fatal_error(error_message);
             }
             continue;
         }
@@ -232,7 +238,8 @@ void parse_options(const int argc, const char * argv[])
         if (strncmp(arg, "-std=", sizeof("-std=") - 1) == 0) {
             const char * name = arg + sizeof("-std=") - 1;
             if (strcmp(name, "c17") != 0) {
-                cclynx_fatal_error("FATAL ERROR: unsupported standard \"%s\", only c17 is available\n", name);
+                snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: unsupported standard \"%s\", only c17 is available\n", name);
+                cclynx_fatal_error(error_message);
             }
             c_standard = C_STANDARD_C17;
             continue;
@@ -243,15 +250,18 @@ void parse_options(const int argc, const char * argv[])
         }
 
         if (strncmp(arg, "-O", sizeof("-O") - 1) == 0) {
-            cclynx_fatal_error("FATAL ERROR: unsupported optimization level \"%s\", only -Oas-is is available\n", arg);
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: unsupported optimization level \"%s\", only -Oas-is is available\n", arg);
+            cclynx_fatal_error(error_message);
         }
 
         if (strncmp(arg, "--", sizeof("--") - 1) == 0 || strncmp(arg, "-f", sizeof("-f") - 1) == 0) {
-            cclynx_fatal_error("FATAL ERROR: unknown option \"%s\"\n", arg);
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: unknown option \"%s\"\n", arg);
+            cclynx_fatal_error(error_message);
         }
 
         if (strncmp(arg, "-W", sizeof("-W") - 1) == 0) {
-            cclynx_fatal_error("FATAL ERROR: unknown warning option \"%s\"\n", arg);
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: unknown warning option \"%s\"\n", arg);
+            cclynx_fatal_error(error_message);
         }
     }
 }

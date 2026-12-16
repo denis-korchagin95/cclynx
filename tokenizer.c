@@ -15,10 +15,10 @@ struct token eos_token = {NULL, NULL, &eos_token, {0, 0, {0, 0}}, 0, TOKEN_KIND_
 
 static void read_identifier(struct tokenizer_context * ctx, struct source * source, struct token * token, int ch, uint32_t span_start, uint32_t span_line, uint32_t span_column);
 static void read_number(struct tokenizer_context * ctx, struct source * source, struct token * token, int ch, uint32_t span_start, uint32_t span_line, uint32_t span_column);
-static void read_character_constant(struct tokenizer_context * ctx, struct source * source, struct token * token, uint32_t span_start, uint32_t span_line, uint32_t span_column);
+static void read_character_constant(struct source * source, struct token * token, uint32_t span_start, uint32_t span_line, uint32_t span_column);
 static int simple_escape_value(int ch);
-static void skip_single_line_comment(struct tokenizer_context * ctx, struct source * source);
-static void skip_multi_line_comment(struct tokenizer_context * ctx, struct source * source);
+static void skip_single_line_comment(struct source * source);
+static void skip_multi_line_comment(struct source * source);
 
 
 void tokenizer_init(struct tokenizer_context * ctx, struct hashmap * identifier_table, struct memory_blob_pool * pool)
@@ -92,12 +92,12 @@ void tokenizer_get_one_token(struct tokenizer_context * ctx, struct source * sou
             int next_char = source_get_char(source);
 
             if (next_char == '/') {
-                skip_single_line_comment(ctx, source);
+                skip_single_line_comment(source);
                 continue;
             }
 
             if (next_char == '*') {
-                skip_multi_line_comment(ctx, source);
+                skip_multi_line_comment(source);
                 continue;
             }
 
@@ -131,7 +131,7 @@ void tokenizer_get_one_token(struct tokenizer_context * ctx, struct source * sou
         }
 
         if (ch == '\'') {
-            read_character_constant(ctx, source, token, span_start, span_line, span_column);
+            read_character_constant(source, token, span_start, span_line, span_column);
             return;
         }
 
@@ -416,12 +416,10 @@ int token_character_value(const struct token * token)
     return ptr[1];
 }
 
-void read_character_constant(struct tokenizer_context * ctx, struct source * source, struct token * token, uint32_t span_start, uint32_t span_line, uint32_t span_column)
+void read_character_constant(struct source * source, struct token * token, uint32_t span_start, uint32_t span_line, uint32_t span_column)
 {
-    assert(ctx != NULL);
     assert(source != NULL);
     assert(token != NULL);
-    (void)ctx;
 
     int ch = source_get_char(source);
 
@@ -456,7 +454,8 @@ void read_character_constant(struct tokenizer_context * ctx, struct source * sou
                 cclynx_fatal_error("FATAL ERROR: octal and hex escape sequences are not supported\n");
             }
         } else if (simple_escape_value(escape) < 0) {
-            cclynx_fatal_error("FATAL ERROR: unknown escape sequence '\\%c'\n", escape);
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: unknown escape sequence '\\%c'\n", escape);
+            cclynx_fatal_error(error_message);
         }
     }
 
@@ -506,22 +505,18 @@ int simple_escape_value(int ch)
     }
 }
 
-void skip_single_line_comment(struct tokenizer_context * ctx, struct source * source)
+void skip_single_line_comment(struct source * source)
 {
-    assert(ctx != NULL);
     assert(source != NULL);
-    (void)ctx;
     int ch;
     do {
         ch = source_get_char(source);
     } while (ch != '\n' && ch != EOF);
 }
 
-void skip_multi_line_comment(struct tokenizer_context * ctx, struct source * source)
+void skip_multi_line_comment(struct source * source)
 {
-    assert(ctx != NULL);
     assert(source != NULL);
-    (void)ctx;
     for (;;) {
         int ch = source_get_char(source);
 

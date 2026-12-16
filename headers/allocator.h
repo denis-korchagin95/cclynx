@@ -27,5 +27,6 @@ struct memory_blob_pool * memory_blob_pool_create(size_t blob_size, size_t align
 void memory_blob_pool_init(struct memory_blob_pool * pool, size_t blob_size, size_t alignment);
 void * memory_blob_pool_alloc(struct memory_blob_pool * pool, size_t size);
 void memory_blob_pool_free(struct memory_blob_pool * pool, bool free_pool);
+size_t align_up(const size_t size, const size_t alignment);
 
 #endif /* CCLYNX_ALLOCATOR_H */

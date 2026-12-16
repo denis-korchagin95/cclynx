@@ -125,3 +125,10 @@ bool ast_evaluate_integer_constant(const struct ast_node * node, long long int *
 
     return false;
 }
+
+bool ast_is_empty_compound_statement(const struct ast_node * node)
+{
+    return node != NULL
+        && node->kind == AST_NODE_KIND_COMPOUND_STATEMENT
+        && node->content.list == NULL;
+}

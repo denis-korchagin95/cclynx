@@ -1,6 +1,5 @@
 #include <assert.h>
 #include <memory.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -59,67 +58,36 @@ void parse_declaration_specifiers(struct parser_context * ctx, struct declaratio
 struct type * resolve_type(struct declaration_specifiers * specifiers);
 
 
-void parser_report_error(struct parser_context * ctx, const struct token * token, const char * fmt, ...)
+void parser_report_error(struct parser_context * ctx, const struct token * token, const char * message)
 {
     assert(ctx != NULL);
     assert(token != NULL);
-    assert(fmt != NULL);
+    assert(message != NULL);
 
     ctx->has_error = true;
 
-    char message[512];
-    va_list args;
-    va_start(args, fmt);
-    vsnprintf(message, sizeof(message), fmt, args);
-    va_end(args);
-
-    error_list_add(&ctx->errors, "%s:%u:%u: ERROR: %s\n",
-        ctx->source_filename,
-        token->span.position.line,
-        token->span.position.column,
-        message);
+    error_list_add(&ctx->errors, ctx->source_filename, token->span.position.line, token->span.position.column, "ERROR", message);
 }
 
-static void parser_report_warning_v(struct parser_context * ctx, enum warning_code code, struct source_position position, const char * fmt, va_list args)
+static void parser_report_warning_at(struct parser_context * ctx, enum warning_code code, struct source_position position, const char * message)
 {
     assert(ctx != NULL);
-    assert(fmt != NULL);
+    assert(message != NULL);
 
     if (!warning_is_enabled(&ctx->warning_flags, code)) {
         return;
     }
 
-    char message[512];
-    vsnprintf(message, sizeof(message), fmt, args);
-
-    error_list_add(&ctx->errors, "%s:%u:%u: WARNING: %s\n",
-        ctx->source_filename,
-        position.line,
-        position.column,
-        message);
+    error_list_add(&ctx->errors, ctx->source_filename, position.line, position.column, "WARNING", message);
 }
 
-void parser_report_warning(struct parser_context * ctx, enum warning_code code, const struct token * token, const char * fmt, ...)
+void parser_report_warning(struct parser_context * ctx, enum warning_code code, const struct token * token, const char * message)
 {
     assert(ctx != NULL);
     assert(token != NULL);
-    assert(fmt != NULL);
+    assert(message != NULL);
 
-    va_list args;
-    va_start(args, fmt);
-    parser_report_warning_v(ctx, code, token->span.position, fmt, args);
-    va_end(args);
-}
-
-static void parser_report_warning_at(struct parser_context * ctx, enum warning_code code, struct source_position position, const char * fmt, ...)
-{
-    assert(ctx != NULL);
-    assert(fmt != NULL);
-
-    va_list args;
-    va_start(args, fmt);
-    parser_report_warning_v(ctx, code, position, fmt, args);
-    va_end(args);
+    parser_report_warning_at(ctx, code, token->span.position, message);
 }
 
 static struct ast_node * parser_create_cast(struct parser_context * ctx, struct ast_node * node, struct type * target_type)
@@ -162,9 +130,10 @@ struct ast_node * parser_convert_implicitly(struct parser_context * ctx, struct 
         && !(type_is_unsigned(node->type) && node->type->size < target_type->size)
         && !ast_is_never_negative(node)
     ) {
-        parser_report_warning(ctx, WARNING_SIGN_CONVERSION, token,
+        snprintf(error_message, ERROR_MESSAGE_SIZE,
             "implicit conversion changes signedness from '%s' to '%s', use an explicit cast",
             type_stringify(node->type), type_stringify(target_type));
+        parser_report_warning(ctx, WARNING_SIGN_CONVERSION, token, error_message);
     }
 
     long long int value;
@@ -172,14 +141,16 @@ struct ast_node * parser_convert_implicitly(struct parser_context * ctx, struct 
     if (target_type->size < node->type->size && ast_evaluate_integer_constant(node, &value)) {
         long long int converted_value = type_convert_value(target_type, value);
         unsigned int bits = (unsigned int) target_type->size * 8;
-        int fits_target_width = type_is_unsigned(node->type)
-            ? value <= (1LL << bits) - 1
-            : value >= -(1LL << (bits - 1)) && value <= (1LL << (bits - 1)) - 1;
+        int fits_target_width = value >= -(1LL << (bits - 1)) && value <= (1LL << (bits - 1)) - 1;
+        if (type_is_unsigned(node->type)) {
+            fits_target_width = value <= (1LL << bits) - 1;
+        }
 
         if (converted_value != value && !fits_target_width) {
-            parser_report_warning(ctx, WARNING_CONSTANT_CONVERSION, token,
+            snprintf(error_message, ERROR_MESSAGE_SIZE,
                 "implicit conversion from '%s' to '%s' changes value from %lld to %lld",
                 type_stringify(node->type), type_stringify(target_type), value, converted_value);
+            parser_report_warning(ctx, WARNING_CONSTANT_CONVERSION, token, error_message);
         }
     }
 
@@ -245,7 +216,8 @@ static bool parse_direct_declarator(struct parser_context * ctx, struct declarat
     struct token * current_token = parser_get_token(ctx);
 
     if (current_token->kind != TOKEN_KIND_IDENTIFIER) {
-        parser_report_error(ctx, current_token, "expected identifier but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected identifier but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -253,7 +225,8 @@ static bool parse_direct_declarator(struct parser_context * ctx, struct declarat
     }
 
     if (token_is_keyword(current_token)) {
-        parser_report_error(ctx, current_token, "expected identifier but got keyword '%s'", current_token->identifier->name);
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected identifier but got keyword '%s'", current_token->identifier->name);
+        parser_report_error(ctx, current_token, error_message);
         return false;
     }
 
@@ -272,7 +245,8 @@ bool parser_ensure_arithmetic_operand(struct parser_context * ctx, const struct 
         return true;
     }
 
-    parser_report_error(ctx, token, "invalid argument type '%s' to unary expression", type_stringify(node->type));
+    snprintf(error_message, ERROR_MESSAGE_SIZE, "invalid argument type '%s' to unary expression", type_stringify(node->type));
+    parser_report_error(ctx, token, error_message);
 
     return false;
 }
@@ -287,7 +261,8 @@ bool parser_ensure_non_pointer_condition(struct parser_context * ctx, const stru
         return true;
     }
 
-    parser_report_error(ctx, token, "pointer of type '%s' used as a condition is not supported yet", type_stringify(node->type));
+    snprintf(error_message, ERROR_MESSAGE_SIZE, "pointer of type '%s' used as a condition is not supported yet", type_stringify(node->type));
+    parser_report_error(ctx, token, error_message);
 
     return false;
 }
@@ -343,9 +318,14 @@ static void report_unused_variables(struct parser_context * ctx)
     while (it != NULL) {
         if (it->symbol->kind == SYMBOL_KIND_VARIABLE && !(it->symbol->flags & SYMBOL_FLAG_USED)) {
             bool is_parameter = (it->symbol->flags & SYMBOL_FLAG_FUNCTION_PARAMETER) != 0;
-            enum warning_code code = is_parameter ? WARNING_UNUSED_PARAMETER : WARNING_UNUSED_VARIABLE;
-            const char * kind = is_parameter ? "parameter" : "variable";
-            parser_report_warning_at(ctx, code, it->symbol->declaration_position, "unused %s '%s'", kind, it->symbol->identifier->name);
+            enum warning_code code = WARNING_UNUSED_VARIABLE;
+            const char * kind = "variable";
+            if (is_parameter) {
+                code = WARNING_UNUSED_PARAMETER;
+                kind = "parameter";
+            }
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "unused %s '%s'", kind, it->symbol->identifier->name);
+            parser_report_warning_at(ctx, code, it->symbol->declaration_position, error_message);
         }
         it = it->next;
     }
@@ -429,7 +409,8 @@ struct ast_node * parse_compound_statement(struct parser_context * ctx)
     struct token * current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, '{')) {
-        parser_report_error(ctx, current_token, "expected '{' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected '{' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -473,7 +454,8 @@ struct ast_node * parse_compound_statement(struct parser_context * ctx)
     }
 
     if (current_token == &eos_token) {
-        parser_report_error(ctx, current_token, "expected '}' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected '}' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
     }
 
     report_unused_variables(ctx);
@@ -493,7 +475,8 @@ struct ast_node * parse_if_statement(struct parser_context * ctx, struct token *
     struct token * current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, '(')) {
-        parser_report_error(ctx, current_token, "expected '(' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected '(' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -505,13 +488,14 @@ struct ast_node * parse_if_statement(struct parser_context * ctx, struct token *
     struct ast_node * condition = parse_expression(ctx);
 
     if (condition != NULL && parser_ensure_value(ctx, condition, condition_token)) {
-        (void)parser_ensure_non_pointer_condition(ctx, condition, condition_token);
+        parser_ensure_non_pointer_condition(ctx, condition, condition_token);
     }
 
     current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, ')')) {
-        parser_report_error(ctx, current_token, "expected ')' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ')' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -582,7 +566,8 @@ struct ast_node * parse_break_statement(struct parser_context * ctx, struct toke
     struct token * current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, ';')) {
-        parser_report_error(ctx, current_token, "expected ';' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ';' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -609,7 +594,8 @@ struct ast_node * parse_continue_statement(struct parser_context * ctx, struct t
     struct token * current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, ';')) {
-        parser_report_error(ctx, current_token, "expected ';' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ';' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -647,15 +633,17 @@ struct ast_node * parse_return_statement(struct parser_context * ctx)
             && parser_ensure_value(ctx, expression, expression_token)
             && !parser_is_assignable(ctx->current_function->type, expression->type)
         ) {
-            parser_report_error(ctx, expression_token, "returning '%s' from a function with incompatible result type '%s'",
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "returning '%s' from a function with incompatible result type '%s'",
                 type_stringify(expression->type), type_stringify(ctx->current_function->type));
+            parser_report_error(ctx, expression_token, error_message);
         }
     }
 
     current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, ';')) {
-        parser_report_error(ctx, current_token, "expected ';' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ';' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -695,7 +683,8 @@ struct ast_node * parse_while_statement(struct parser_context * ctx, struct toke
     struct token * current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, '(')) {
-        parser_report_error(ctx, current_token, "expected '(' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected '(' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -708,14 +697,15 @@ struct ast_node * parse_while_statement(struct parser_context * ctx, struct toke
 
     if (expression != NULL) {
         if (parser_ensure_value(ctx, expression, condition_token)) {
-            (void)parser_ensure_non_pointer_condition(ctx, expression, condition_token);
+            parser_ensure_non_pointer_condition(ctx, expression, condition_token);
         }
     }
 
     current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, ')')) {
-        parser_report_error(ctx, current_token, "expected ')' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ')' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -762,7 +752,8 @@ struct ast_node * parse_expression_statement(struct parser_context * ctx)
     struct token * current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, ';')) {
-        parser_report_error(ctx, current_token, "expected ';' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ';' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -789,7 +780,8 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
 
     if (type == NULL) {
         struct token * error_token = parser_get_token(ctx);
-        parser_report_error(ctx, error_token, "expected type specifier but got %s", token_stringify(error_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected type specifier but got %s", token_stringify(error_token));
+        parser_report_error(ctx, error_token, error_message);
         if (error_token != &eos_token) {
             parser_putback_token(error_token, ctx);
         }
@@ -817,13 +809,15 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
     struct symbol * function_symbol = scope_find_symbol(ctx->current_scope, identifier, SYMBOL_KIND_FUNCTION);
 
     if (function_symbol != NULL) {
-        parser_report_error(ctx, current_token, "function '%s' already defined", identifier->name);
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "function '%s' already defined", identifier->name);
+        parser_report_error(ctx, current_token, error_message);
     }
 
     current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, '(')) {
-        parser_report_error(ctx, current_token, "expected '(' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected '(' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -861,7 +855,8 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
     }
 
     if (!token_is_punctuator(current_token, ')')) {
-        parser_report_error(ctx, current_token, "expected ')' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ')' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -893,14 +888,16 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
     }
 
     if (compound_statement != NULL && ast_is_empty_compound_statement(compound_statement)) {
-        parser_report_warning(ctx, WARNING_EMPTY_FUNCTION_BODY, name_token, "function '%s' has empty body", identifier->name);
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "function '%s' has empty body", identifier->name);
+        parser_report_warning(ctx, WARNING_EMPTY_FUNCTION_BODY, name_token, error_message);
     } else if (
         !type_is_same(type, &type_void)
         && !ast_is_function_returns_zero_at_end(identifier, type)
         && compound_statement != NULL
         && !ast_statement_always_returns(compound_statement)
     ) {
-        parser_report_warning(ctx, WARNING_MISSING_RETURN, name_token, "function '%s' missing return statement", identifier->name);
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "function '%s' missing return statement", identifier->name);
+        parser_report_warning(ctx, WARNING_MISSING_RETURN, name_token, error_message);
     }
 
     struct ast_node * function_definition = ast_create_node(ctx->pool, AST_NODE_KIND_FUNCTION_DEFINITION, type);
@@ -926,7 +923,8 @@ struct ast_node * parse_declaration(struct parser_context * ctx)
 
     if (type == NULL) {
         struct token * error_token = parser_get_token(ctx);
-        parser_report_error(ctx, error_token, "expected type specifier but got %s", token_stringify(error_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected type specifier but got %s", token_stringify(error_token));
+        parser_report_error(ctx, error_token, error_message);
         if (error_token != &eos_token) {
             parser_putback_token(error_token, ctx);
         }
@@ -959,13 +957,15 @@ struct ast_node * parse_declaration(struct parser_context * ctx)
     const struct symbol * symbol = scope_find_symbol(ctx->current_scope, identifier, SYMBOL_KIND_VARIABLE);
 
     if (symbol != NULL) {
-        parser_report_error(ctx, current_token, "variable '%s' already declared", identifier->name);
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "variable '%s' already declared", identifier->name);
+        parser_report_error(ctx, current_token, error_message);
     }
 
     current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, ';')) {
-        parser_report_error(ctx, current_token, "expected ';' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ';' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -1029,8 +1029,9 @@ struct ast_node * parse_assignment_expression(struct parser_context * ctx)
     }
 
     if (parser_ensure_value(ctx, initializer, initializer_token) && !parser_is_assignable(lhs->type, initializer->type)) {
-        parser_report_error(ctx, current_token, "assigning to '%s' from incompatible type '%s'",
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "assigning to '%s' from incompatible type '%s'",
             type_stringify(lhs->type), type_stringify(initializer->type));
+        parser_report_error(ctx, current_token, error_message);
     }
 
     initializer = parser_convert_implicitly(ctx, initializer, lhs->type, current_token);
@@ -1073,7 +1074,8 @@ struct ast_node * parse_cast_expression(struct parser_context * ctx)
     current_token = parser_get_token(ctx);
 
     if (!token_is_punctuator(current_token, ')')) {
-        parser_report_error(ctx, current_token, "expected ')' but got %s", token_stringify(current_token));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ')' but got %s", token_stringify(current_token));
+        parser_report_error(ctx, current_token, error_message);
         if (current_token != &eos_token) {
             parser_putback_token(current_token, ctx);
         }
@@ -1098,7 +1100,8 @@ struct ast_node * parse_cast_expression(struct parser_context * ctx)
     }
 
     if (parser_ensure_value(ctx, expression, expression_token) && type_is_pointer(expression->type)) {
-        parser_report_error(ctx, previous_token, "cast from pointer type '%s' is not supported yet", type_stringify(expression->type));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "cast from pointer type '%s' is not supported yet", type_stringify(expression->type));
+        parser_report_error(ctx, previous_token, error_message);
     }
 
     struct ast_node * cast_expression = ast_create_node(ctx->pool, AST_NODE_KIND_CAST_EXPRESSION, type);
@@ -1122,7 +1125,8 @@ struct ast_node * parse_postfix_expression(struct parser_context * ctx)
             struct symbol * function_symbol = symbol_lookup(current_token->identifier, SYMBOL_KIND_FUNCTION);
 
             if (function_symbol == NULL) {
-                parser_report_error(ctx, current_token, "call to undeclared function '%s'", current_token->identifier->name);
+                snprintf(error_message, ERROR_MESSAGE_SIZE, "call to undeclared function '%s'", current_token->identifier->name);
+                parser_report_error(ctx, current_token, error_message);
 
                 next_token = parser_get_token(ctx);
                 while (!token_is_punctuator(next_token, ')') && next_token != &eos_token) {
@@ -1152,7 +1156,8 @@ struct ast_node * parse_postfix_expression(struct parser_context * ctx)
                 } while (token_is_punctuator(next_token, ','));
 
                 if (!token_is_punctuator(next_token, ')')) {
-                    parser_report_error(ctx, next_token, "expected ')' but got %s", token_stringify(next_token));
+                    snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ')' but got %s", token_stringify(next_token));
+                    parser_report_error(ctx, next_token, error_message);
                     if (next_token != &eos_token) {
                         parser_putback_token(next_token, ctx);
                     }
@@ -1161,15 +1166,17 @@ struct ast_node * parse_postfix_expression(struct parser_context * ctx)
             }
 
             if (function_symbol->parameter_presence == PARAMETER_PRESENCE_UNSPECIFIED && argument_count > 0) {
-                parser_report_warning(ctx, WARNING_UNSPECIFIED_PARAMETERS, current_token,
+                snprintf(error_message, ERROR_MESSAGE_SIZE,
                     "function '%s' has unspecified parameters, consider using '%s(void)' or adding parameter types",
                     function_symbol->identifier->name, function_symbol->identifier->name);
+                parser_report_warning(ctx, WARNING_UNSPECIFIED_PARAMETERS, current_token, error_message);
             }
 
             if (function_symbol->parameter_presence != PARAMETER_PRESENCE_UNSPECIFIED) {
                 if (function_symbol->parameter_count != argument_count) {
-                    parser_report_error(ctx, current_token, "function '%s' expects %u arguments but %u were provided",
+                    snprintf(error_message, ERROR_MESSAGE_SIZE, "function '%s' expects %u arguments but %u were provided",
                         function_symbol->identifier->name, function_symbol->parameter_count, argument_count);
+                    parser_report_error(ctx, current_token, error_message);
                     return NULL;
                 }
 
@@ -1185,10 +1192,11 @@ struct ast_node * parse_postfix_expression(struct parser_context * ctx)
                     if (type_is_integer(arg_type) && type_is_integer(param_type)) {
                         arguments[i] = parser_convert_implicitly(ctx, arguments[i], param_type, current_token);
                     } else {
-                        parser_report_error(ctx, current_token, "argument %u of function '%s' has type '%s' but expected '%s'",
+                        snprintf(error_message, ERROR_MESSAGE_SIZE, "argument %u of function '%s' has type '%s' but expected '%s'",
                             i + 1, function_symbol->identifier->name,
                             type_stringify(arg_type),
                             type_stringify(param_type));
+                        parser_report_error(ctx, current_token, error_message);
                     }
                 }
             }
@@ -1229,7 +1237,10 @@ struct ast_node * parse_number(struct parser_context * ctx, const struct token *
         }
     }
 
-    struct type * type = is_unsigned ? &type_uint32 : &type_sint32;
+    struct type * type = &type_sint32;
+    if (is_unsigned) {
+        type = &type_uint32;
+    }
     struct ast_node * number = ast_create_node(ctx->pool, AST_NODE_KIND_INTEGER_CONSTANT_EXPRESSION, type);
     number->content.constant.value = value;
 
@@ -1257,7 +1268,7 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
     assert(ctx != NULL);
 
     if (token_is_punctuator(parser_peek_token(ctx), '-')) {
-        (void)parser_get_token(ctx);
+        parser_get_token(ctx);
 
         struct token * operand_token = parser_peek_token(ctx);
         struct ast_node * primary = parse_cast_expression(ctx);
@@ -1280,7 +1291,7 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
     }
 
     if (token_is_punctuator(parser_peek_token(ctx), '+')) {
-        (void)parser_get_token(ctx);
+        parser_get_token(ctx);
 
         struct token * operand_token = parser_peek_token(ctx);
         struct ast_node * operand = parse_cast_expression(ctx);
@@ -1313,7 +1324,7 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
         }
 
         if (parser_ensure_value(ctx, primary, operand_token)) {
-            (void)parser_ensure_arithmetic_operand(ctx, primary, operand_token);
+            parser_ensure_arithmetic_operand(ctx, primary, operand_token);
         }
 
         {
@@ -1340,7 +1351,7 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
     }
 
     if (token_is_punctuator(parser_peek_token(ctx), '&')) {
-        (void)parser_get_token(ctx);
+        parser_get_token(ctx);
 
         struct token * operand_token = parser_peek_token(ctx);
         struct ast_node * operand = parse_cast_expression(ctx);
@@ -1350,7 +1361,8 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
         }
 
         if (operand->kind != AST_NODE_KIND_VARIABLE_EXPRESSION) {
-            parser_report_error(ctx, operand_token, "cannot take the address of an rvalue of type '%s'", type_stringify(operand->type));
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "cannot take the address of an rvalue of type '%s'", type_stringify(operand->type));
+            parser_report_error(ctx, operand_token, error_message);
             return NULL;
         }
 
@@ -1361,7 +1373,7 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
     }
 
     if (token_is_punctuator(parser_peek_token(ctx), '*')) {
-        (void)parser_get_token(ctx);
+        parser_get_token(ctx);
 
         struct token * operand_token = parser_peek_token(ctx);
         struct ast_node * operand = parse_cast_expression(ctx);
@@ -1376,7 +1388,8 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
             if (type_is_pointer(operand->type)) {
                 dereference_type = operand->type->base;
             } else {
-                parser_report_error(ctx, operand_token, "indirection requires pointer operand ('%s' invalid)", type_stringify(operand->type));
+                snprintf(error_message, ERROR_MESSAGE_SIZE, "indirection requires pointer operand ('%s' invalid)", type_stringify(operand->type));
+                parser_report_error(ctx, operand_token, error_message);
             }
         }
 
@@ -1405,14 +1418,16 @@ struct ast_node * parse_primary_expression(struct parser_context * ctx)
 
     if (current_token->kind == TOKEN_KIND_IDENTIFIER) {
         if (token_is_keyword(current_token)) {
-            parser_report_error(ctx, current_token, "expected identifier but got keyword '%s'", current_token->identifier->name);
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "expected identifier but got keyword '%s'", current_token->identifier->name);
+            parser_report_error(ctx, current_token, error_message);
             return NULL;
         }
 
         struct symbol * symbol = symbol_lookup(current_token->identifier, SYMBOL_KIND_VARIABLE);
 
         if (symbol == NULL) {
-            parser_report_error(ctx, current_token, "undeclared variable '%s'", current_token->identifier->name);
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "undeclared variable '%s'", current_token->identifier->name);
+            parser_report_error(ctx, current_token, error_message);
             return NULL;
         }
 
@@ -1429,7 +1444,8 @@ struct ast_node * parse_primary_expression(struct parser_context * ctx)
         current_token = parser_get_token(ctx);
 
         if (!token_is_punctuator(current_token, ')')) {
-            parser_report_error(ctx, current_token, "expected ')' but got %s", token_stringify(current_token));
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ')' but got %s", token_stringify(current_token));
+            parser_report_error(ctx, current_token, error_message);
             if (current_token != &eos_token) {
                 parser_putback_token(current_token, ctx);
             }
@@ -1439,7 +1455,8 @@ struct ast_node * parse_primary_expression(struct parser_context * ctx)
         return expression;
     }
 
-    parser_report_error(ctx, current_token, "expected expression but got %s", token_stringify(current_token));
+    snprintf(error_message, ERROR_MESSAGE_SIZE, "expected expression but got %s", token_stringify(current_token));
+    parser_report_error(ctx, current_token, error_message);
 
     if (current_token != &eos_token) {
         parser_putback_token(current_token, ctx);
@@ -1521,7 +1538,8 @@ struct ast_node * parse_function_parameter(struct parser_context * ctx)
         struct token * next = parser_get_token(ctx);
         parser_putback_token(next, ctx);
         if (token_is_identifier(next)) {
-            parser_report_error(ctx, next, "expected type specifier but got %s", token_stringify(next));
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "expected type specifier but got %s", token_stringify(next));
+            parser_report_error(ctx, next, error_message);
         }
         return NULL;
     }
@@ -1544,7 +1562,8 @@ struct ast_node * parse_function_parameter(struct parser_context * ctx)
     const struct symbol * existing_symbol = scope_find_symbol(ctx->current_scope, parameter_identifier, SYMBOL_KIND_VARIABLE);
 
     if (existing_symbol != NULL) {
-        parser_report_error(ctx, current_token, "parameter '%s' already declared", parameter_identifier->name);
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "parameter '%s' already declared", parameter_identifier->name);
+        parser_report_error(ctx, current_token, error_message);
     }
 
     struct symbol * parameter_symbol = memory_blob_pool_alloc(ctx->pool, sizeof(struct symbol));
@@ -1627,7 +1646,8 @@ void parse_declaration_specifiers(struct parser_context * ctx, struct declaratio
                     enum type_kind type_kind = type_kind_from_keyword(keyword_code);
 
                     if (specifiers->type_kind == type_kind) {
-                        parser_report_error(ctx, current_token, "duplicate type specifier '%s'", current_token->identifier->name);
+                        snprintf(error_message, ERROR_MESSAGE_SIZE, "duplicate type specifier '%s'", current_token->identifier->name);
+                        parser_report_error(ctx, current_token, error_message);
                     } else if (specifiers->type_kind != TYPE_KIND_UNDEFINED) {
                         parser_report_error(ctx, current_token, "mixed types");
                     } else if (type_kind == TYPE_KIND_VOID && (specifiers->modifiers & TYPE_MODIFIER_SIGNED)) {
@@ -1635,7 +1655,8 @@ void parse_declaration_specifiers(struct parser_context * ctx, struct declaratio
                     } else if (type_kind == TYPE_KIND_VOID && (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED)) {
                         parser_report_error(ctx, current_token, "'unsigned' cannot be applied to 'void'");
                     } else if (type_kind != TYPE_KIND_INTEGER && (specifiers->modifiers & TYPE_MODIFIER_LONG)) {
-                        parser_report_error(ctx, current_token, "'long' cannot be applied to '%s'", current_token->identifier->name);
+                        snprintf(error_message, ERROR_MESSAGE_SIZE, "'long' cannot be applied to '%s'", current_token->identifier->name);
+                        parser_report_error(ctx, current_token, error_message);
                     } else {
                         specifiers->type_kind = type_kind;
                     }
@@ -1666,8 +1687,10 @@ void parse_declaration_specifiers(struct parser_context * ctx, struct declaratio
             case KEYWORD_LONG:
                 if (specifiers->modifiers & TYPE_MODIFIER_LONG) {
                     parser_report_error(ctx, current_token, "'long long' is not supported");
-                } else if (specifiers->type_kind == TYPE_KIND_VOID || specifiers->type_kind == TYPE_KIND_CHAR) {
-                    parser_report_error(ctx, current_token, "'long' cannot be applied to '%s'", specifiers->type_kind == TYPE_KIND_VOID ? "void" : "char");
+                } else if (specifiers->type_kind == TYPE_KIND_VOID) {
+                    parser_report_error(ctx, current_token, "'long' cannot be applied to 'void'");
+                } else if (specifiers->type_kind == TYPE_KIND_CHAR) {
+                    parser_report_error(ctx, current_token, "'long' cannot be applied to 'char'");
                 } else {
                     specifiers->modifiers |= TYPE_MODIFIER_LONG;
                 }
@@ -1701,7 +1724,10 @@ struct type * resolve_type(struct declaration_specifiers * specifiers)
 
     if (specifiers->type_kind == TYPE_KIND_INTEGER) {
         if (specifiers->modifiers & TYPE_MODIFIER_LONG) {
-            return (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED) ? &type_uint64 : &type_sint64;
+            if (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED) {
+                return &type_uint64;
+            }
+            return &type_sint64;
         }
         if (specifiers->modifiers & TYPE_MODIFIER_UNSIGNED) {
             return &type_uint32;

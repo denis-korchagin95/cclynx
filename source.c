@@ -16,7 +16,8 @@ void source_load(struct source * source, const char * path)
     FILE * file = fopen(path, "rb");
 
     if (file == NULL) {
-        cclynx_fatal_error("FATAL ERROR: cannot open file '%s'\n", path);
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: cannot open file '%s'\n", path);
+        cclynx_fatal_error(error_message);
     }
 
     char * content = NULL;
@@ -32,7 +33,8 @@ void source_load(struct source * source, const char * path)
 
         if (content == NULL) {
             fclose(file);
-            cclynx_fatal_error("FATAL ERROR: cannot allocate memory for file '%s'\n", path);
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: cannot allocate memory for file '%s'\n", path);
+            cclynx_fatal_error(error_message);
         }
 
         read_size = fread(content, 1, file_size, file);
@@ -42,7 +44,8 @@ void source_load(struct source * source, const char * path)
 
         if (content == NULL) {
             fclose(file);
-            cclynx_fatal_error("FATAL ERROR: cannot allocate memory for file '%s'\n", path);
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: cannot allocate memory for file '%s'\n", path);
+            cclynx_fatal_error(error_message);
         }
 
         size_t n;
@@ -54,7 +57,8 @@ void source_load(struct source * source, const char * path)
                 if (new_content == NULL) {
                     free(content);
                     fclose(file);
-                    cclynx_fatal_error("FATAL ERROR: cannot allocate memory for file '%s'\n", path);
+                    snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: cannot allocate memory for file '%s'\n", path);
+                    cclynx_fatal_error(error_message);
                 }
                 content = new_content;
             }

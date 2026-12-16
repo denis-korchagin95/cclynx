@@ -49,7 +49,10 @@ static const char * type_stringify_pointer(const struct type * type)
 
 void type_init_char(bool is_signed)
 {
-    type_char.modifiers = is_signed ? TYPE_MODIFIER_SIGNED : TYPE_MODIFIER_UNSIGNED;
+    type_char.modifiers = TYPE_MODIFIER_UNSIGNED;
+    if (is_signed) {
+        type_char.modifiers = TYPE_MODIFIER_SIGNED;
+    }
 }
 
 const struct type * type_pointer_origin(const struct type * type)
@@ -93,7 +96,10 @@ const char * type_stringify(const struct type * type)
             return "void";
         case TYPE_KIND_INTEGER:
             if (type->modifiers & TYPE_MODIFIER_LONG) {
-                return (type->modifiers & TYPE_MODIFIER_UNSIGNED) ? "unsigned long" : "long";
+                if (type->modifiers & TYPE_MODIFIER_UNSIGNED) {
+                    return "unsigned long";
+                }
+                return "long";
             }
             if (type->modifiers & TYPE_MODIFIER_UNSIGNED) {
                 return "unsigned int";
@@ -120,13 +126,23 @@ long long int type_convert_value(const struct type * type, long long int value)
 
     switch (type->size) {
         case 1:
-            return type_is_unsigned(type) ? (long long int) (uint8_t) value : (long long int) (int8_t) value;
+            if (type_is_unsigned(type)) {
+                return (long long int) (uint8_t) value;
+            }
+            return (long long int) (int8_t) value;
         case 4:
-            return type_is_unsigned(type) ? (long long int) (uint32_t) value : (long long int) (int32_t) value;
+            if (type_is_unsigned(type)) {
+                return (long long int) (uint32_t) value;
+            }
+            return (long long int) (int32_t) value;
         case 8:
-            return type_is_unsigned(type) ? (long long int) (uint64_t) value : (long long int) (int64_t) value;
+            if (type_is_unsigned(type)) {
+                return (long long int) (uint64_t) value;
+            }
+            return (long long int) (int64_t) value;
         default:
-            cclynx_fatal_error("FATAL ERROR: unsupported constant conversion to '%s'\n", type_stringify(type));
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: unsupported constant conversion to '%s'\n", type_stringify(type));
+            cclynx_fatal_error(error_message);
     }
 
     return value;
@@ -138,7 +154,8 @@ struct type * type_usual_arithmetic_conversion(struct type * lhs, struct type * 
     assert(rhs != NULL);
 
     if (!type_is_integer(lhs) || !type_is_integer(rhs)) {
-        cclynx_fatal_error("FATAL ERROR: usual arithmetic conversions are not defined for '%s' and '%s'\n", type_stringify(lhs), type_stringify(rhs));
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: usual arithmetic conversions are not defined for '%s' and '%s'\n", type_stringify(lhs), type_stringify(rhs));
+        cclynx_fatal_error(error_message);
     }
 
     if (type_is_same(lhs, rhs)) {
@@ -146,11 +163,18 @@ struct type * type_usual_arithmetic_conversion(struct type * lhs, struct type * 
     }
 
     if (!type_signedness_differs(lhs, rhs)) {
-        return lhs->size >= rhs->size ? lhs : rhs;
+        if (lhs->size >= rhs->size) {
+            return lhs;
+        }
+        return rhs;
     }
 
-    struct type * unsigned_type = type_is_unsigned(lhs) ? lhs : rhs;
-    struct type * signed_type = type_is_unsigned(lhs) ? rhs : lhs;
+    struct type * unsigned_type = rhs;
+    struct type * signed_type = lhs;
+    if (type_is_unsigned(lhs)) {
+        unsigned_type = lhs;
+        signed_type = rhs;
+    }
 
     if (unsigned_type->size >= signed_type->size) {
         return unsigned_type;
@@ -159,3 +183,46 @@ struct type * type_usual_arithmetic_conversion(struct type * lhs, struct type * 
     return signed_type;
 }
 
+int type_is_unsigned(const struct type * t)
+{
+    assert(t != NULL);
+
+    return (t->modifiers & TYPE_MODIFIER_UNSIGNED) != 0;
+}
+
+int type_is_same(const struct type * a, const struct type * b)
+{
+    assert(a != NULL);
+    assert(b != NULL);
+
+    return a == b;
+}
+
+int type_is_plain_char(const struct type * t)
+{
+    assert(t != NULL);
+
+    return type_is_same(t, &type_char);
+}
+
+int type_is_integer(const struct type * t)
+{
+    assert(t != NULL);
+
+    return t->kind == TYPE_KIND_INTEGER || t->kind == TYPE_KIND_CHAR;
+}
+
+int type_is_pointer(const struct type * t)
+{
+    assert(t != NULL);
+
+    return t->kind == TYPE_KIND_POINTER;
+}
+
+int type_signedness_differs(const struct type * a, const struct type * b)
+{
+    assert(a != NULL);
+    assert(b != NULL);
+
+    return (a->modifiers & TYPE_MODIFIER_SIGN_MASK) != (b->modifiers & TYPE_MODIFIER_SIGN_MASK);
+}

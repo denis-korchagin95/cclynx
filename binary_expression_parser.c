@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <stddef.h>
+#include <stdio.h>
 
 #include "ast.h"
 #include "binary_expression_parser.h"
@@ -7,6 +8,7 @@
 #include "warning.h"
 #include "tokenizer.h"
 #include "type.h"
+#include "error.h"
 
 struct ast_node * parse_cast_expression(struct parser_context * ctx);
 
@@ -64,9 +66,10 @@ static struct type * cast_binary_operands(struct parser_context * ctx, enum warn
         }
 
         if (type_is_unsigned(target_type) && !type_is_unsigned(operand->type) && !ast_is_never_negative(operand)) {
-            parser_report_warning(ctx, sign_warning, op_token,
+            snprintf(error_message, ERROR_MESSAGE_SIZE,
                 "implicit conversion changes signedness from '%s' to '%s', use an explicit cast",
                 type_stringify(operand->type), type_stringify(target_type));
+            parser_report_warning(ctx, sign_warning, op_token, error_message);
         }
 
         struct ast_node * cast = ast_create_node(ctx->pool, AST_NODE_KIND_CAST_EXPRESSION, target_type);
@@ -118,9 +121,11 @@ struct ast_node * parse_binary_expression(struct parser_context * ctx, enum bina
         struct type * result_type = &type_sint32;
 
         if (lhs->type->kind == TYPE_KIND_VOID || rhs->type->kind == TYPE_KIND_VOID) {
-            parser_report_error(ctx, current_token, "invalid operand of type 'void' to %s", token_stringify(current_token));
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "invalid operand of type 'void' to %s", token_stringify(current_token));
+            parser_report_error(ctx, current_token, error_message);
         } else if (type_is_pointer(lhs->type) || type_is_pointer(rhs->type)) {
-            parser_report_error(ctx, current_token, "invalid operands to binary expression ('%s' and '%s')", type_stringify(lhs->type), type_stringify(rhs->type));
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "invalid operands to binary expression ('%s' and '%s')", type_stringify(lhs->type), type_stringify(rhs->type));
+            parser_report_error(ctx, current_token, error_message);
         } else {
             switch (entry->kind) {
                 case BINARY_OPERATOR_KIND_LOGICAL:
@@ -128,7 +133,7 @@ struct ast_node * parse_binary_expression(struct parser_context * ctx, enum bina
                     rhs = parser_promote_integer(ctx, rhs);
                     break;
                 case BINARY_OPERATOR_KIND_COMPARISON:
-                    (void)cast_binary_operands(ctx, WARNING_SIGN_COMPARE, current_token, &lhs, &rhs);
+                    cast_binary_operands(ctx, WARNING_SIGN_COMPARE, current_token, &lhs, &rhs);
                     break;
                 case BINARY_OPERATOR_KIND_ARITHMETIC:
                     result_type = cast_binary_operands(ctx, WARNING_SIGN_CONVERSION, current_token, &lhs, &rhs);

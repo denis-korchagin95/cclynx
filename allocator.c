@@ -1,10 +1,10 @@
 #include <assert.h>
 #include <memory.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #include "allocator.h"
 #include "error.h"
-#include "util.h"
 
 
 struct memory_blob * alloc_new_blob(size_t size)
@@ -16,7 +16,8 @@ struct memory_blob * alloc_new_blob(size_t size)
     memset(blob, 0, sizeof(struct memory_blob));
     blob->memory = calloc(1, size);
     if (blob->memory == NULL) {
-        cclynx_fatal_error("FATAL ERROR: failed to allocate memory blob data (%zu bytes)\n", size);
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: failed to allocate memory blob data (%zu bytes)\n", size);
+        cclynx_fatal_error(error_message);
     }
     blob->capacity = size;
     return blob;
@@ -80,7 +81,8 @@ void * memory_blob_pool_alloc(struct memory_blob_pool * pool, size_t size)
     }
 
     if (aligned_size > pool->blob_size) {
-        cclynx_fatal_error("FATAL ERROR: allocation of %zu bytes exceeds blob size of %zu bytes\n", size, pool->blob_size);
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: allocation of %zu bytes exceeds blob size of %zu bytes\n", size, pool->blob_size);
+        cclynx_fatal_error(error_message);
     }
 
     struct memory_blob * new_blob = alloc_new_blob(pool->blob_size);
@@ -106,4 +108,9 @@ void memory_blob_pool_free(struct memory_blob_pool * pool, bool free_pool)
 
     if (free_pool)
         free(pool);
+}
+
+size_t align_up(const size_t size, const size_t alignment)
+{
+    return (size + alignment - 1) & ~(alignment - 1);
 }

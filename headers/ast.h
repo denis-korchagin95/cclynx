@@ -157,12 +157,6 @@ bool ast_statement_always_returns(const struct ast_node * node);
 bool ast_is_function_returns_zero_at_end(const struct identifier * name, const struct type * return_type);
 bool ast_is_never_negative(const struct ast_node * node);
 bool ast_evaluate_integer_constant(const struct ast_node * node, long long int * value);
-
-static inline bool ast_is_empty_compound_statement(const struct ast_node * node)
-{
-    return node != NULL
-        && node->kind == AST_NODE_KIND_COMPOUND_STATEMENT
-        && node->content.list == NULL;
-}
+bool ast_is_empty_compound_statement(const struct ast_node * node);
 
 #endif /* CCLYNX_AST_H */

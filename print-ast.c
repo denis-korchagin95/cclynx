@@ -14,13 +14,35 @@
 
 static void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned int * ancestors_info, const char * node_label);
 
+static unsigned int sibling_flag(int has_next_sibling)
+{
+    if (has_next_sibling) {
+        return 2;
+    }
+
+    return 0;
+}
+
+static const char * tree_connector(int has_next_sibling)
+{
+    if (has_next_sibling) {
+        return "├── ";
+    }
+
+    return "└── ";
+}
+
 static void print_tree_indent(FILE * file, int depth, unsigned int * ancestors_info)
 {
     assert(file != NULL);
     assert(ancestors_info != NULL);
 
     for (int i = 0; i < depth; ++i) {
-        fprintf(file, "%s", (ancestors_info[i] & 2) > 0 ? "│   " : "    ");
+        if ((ancestors_info[i] & 2) > 0) {
+            fprintf(file, "│   ");
+        } else {
+            fprintf(file, "    ");
+        }
     }
 }
 
@@ -30,7 +52,7 @@ static void print_tree_connector(FILE * file, int depth, unsigned int * ancestor
     assert(ancestors_info != NULL);
 
     print_tree_indent(file, depth, ancestors_info);
-    fprintf(file, "%s", (ancestors_info[depth] & 2) > 0 ? "├── " : "└── ");
+    fprintf(file, "%s", tree_connector((ancestors_info[depth] & 2) > 0));
 }
 
 static void print_type_child_labeled(FILE * file, int depth, unsigned int * ancestors_info, const struct type * type, int has_next_sibling, const char * label)
@@ -40,7 +62,7 @@ static void print_type_child_labeled(FILE * file, int depth, unsigned int * ance
     assert(type != NULL);
     assert(label != NULL);
 
-    ancestors_info[depth] = has_next_sibling ? 2 : 0;
+    ancestors_info[depth] = sibling_flag(has_next_sibling);
     print_tree_connector(file, depth, ancestors_info);
     fprintf(file, "%s\n", label);
 
@@ -48,7 +70,11 @@ static void print_type_child_labeled(FILE * file, int depth, unsigned int * ance
 
     ancestors_info[type_depth] = 2;
     print_tree_connector(file, type_depth, ancestors_info);
-    fprintf(file, "category: '%s'\n", type_is_pointer(type) ? "pointer" : "basic");
+    const char * category = "basic";
+    if (type_is_pointer(type)) {
+        category = "pointer";
+    }
+    fprintf(file, "category: '%s'\n", category);
 
     ancestors_info[type_depth] = 0;
     print_tree_connector(file, type_depth, ancestors_info);
@@ -87,7 +113,7 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
     if (depth > 0 && is_top == 0) {
         const unsigned int has_siblings = (ancestors_info[depth - 1] & 2) > 0;
         print_tree_indent(file, depth - 1, ancestors_info);
-        fprintf(file, "%s", has_siblings ? "├── " : "└── ");
+        fprintf(file, "%s", tree_connector(has_siblings));
     } else if (depth > 0) {
         print_tree_indent(file, depth - 1, ancestors_info);
         fprintf(file, "└── ");
@@ -103,14 +129,18 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
                 const char * filename = ast->content.translation_unit.filename;
                 if (filename != NULL) {
                     const char * base = strrchr(filename, '/');
-                    base = base != NULL ? base + 1 : filename;
+                    if (base != NULL) {
+                        base = base + 1;
+                    } else {
+                        base = filename;
+                    }
                     fprintf(file, "TranslationUnit: '%s'\n", base);
                 } else {
                     fprintf(file, "TranslationUnit\n");
                 }
                 struct ast_node_list * iterator = ast->content.translation_unit.list;
                 while (iterator != NULL) {
-                    ancestors_info[depth] = iterator->next == NULL ? 0 : 2;
+                    ancestors_info[depth] = sibling_flag(iterator->next != NULL);
                     do_print_ast(iterator->node, file, depth + 1, ancestors_info, NULL);
                     iterator = iterator->next;
                 }
@@ -120,7 +150,7 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
             fprintf(file, "IfStatement\n");
             ancestors_info[depth] = 2;
             do_print_ast(ast->content.if_statement.condition, file, depth + 1, ancestors_info, "(condition) ");
-            ancestors_info[depth] = ast->content.if_statement.false_branch != NULL ? 2 : 0;
+            ancestors_info[depth] = sibling_flag(ast->content.if_statement.false_branch != NULL);
             do_print_ast(ast->content.if_statement.true_branch, file, depth + 1, ancestors_info, "(true branch) ");
             if (ast->content.if_statement.false_branch != NULL) {
                 ancestors_info[depth] = 0;
@@ -141,7 +171,7 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
                 bool has_expression =
                     ast->content.jump_statement.operation == JUMP_OPERATION_RETURN
                     && ast->content.jump_statement.expression != NULL;
-                ancestors_info[depth] = has_expression ? 2 : 0;
+                ancestors_info[depth] = sibling_flag(has_expression);
                 print_tree_connector(file, depth, ancestors_info);
                 fprintf(file, "Operation: '%s'\n", op_str);
                 if (has_expression) {
@@ -169,7 +199,7 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
             break;
         case AST_NODE_KIND_ASSIGNMENT_EXPRESSION:
             fprintf(file, "AssignmentExpression: '='\n");
-            ancestors_info[depth] = ast->content.assignment.initializer != NULL ? 2 : 0;
+            ancestors_info[depth] = sibling_flag(ast->content.assignment.initializer != NULL);
             do_print_ast(ast->content.assignment.lhs, file, depth + 1, ancestors_info, NULL);
             if (ast->content.assignment.initializer != NULL) {
                 ancestors_info[depth] = 0;
@@ -181,16 +211,19 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
             print_type_child(file, depth, ancestors_info, ast->type, 0);
             break;
         case AST_NODE_KIND_EXPRESSION_STATEMENT:
-            fprintf(file, "ExpressionStatement%s\n", ast->content.node == NULL ? ": {empty expression}" : "");
-            if (ast->content.node != NULL)
+            if (ast->content.node == NULL) {
+                fprintf(file, "ExpressionStatement: {empty expression}\n");
+            } else {
+                fprintf(file, "ExpressionStatement\n");
                 do_print_ast(ast->content.node, file, depth + 1, ancestors_info, NULL);
+            }
             break;
         case AST_NODE_KIND_COMPOUND_STATEMENT:
             {
                 fprintf(file, "CompoundStatement\n");
                 struct ast_node_list * iterator = ast->content.list;
                 while (iterator != NULL) {
-                    ancestors_info[depth] = iterator->next == NULL ? 0 : 2;
+                    ancestors_info[depth] = sibling_flag(iterator->next != NULL);
                     do_print_ast(iterator->node, file, depth + 1, ancestors_info, NULL);
                     iterator = iterator->next;
                 }
@@ -285,21 +318,23 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
                 } else if (ast->content.function_definition.parameter_presence == PARAMETER_PRESENCE_UNSPECIFIED) {
                     snprintf(args, sizeof(args), " <unspecified-parameters>");
                 } else if (ast->content.function_definition.parameter_presence == PARAMETER_PRESENCE_SPECIFIED) {
-                    const char * suffix = ast->content.function_definition.parameter_count == 1 ? "parameter" : "parameters";
+                    const char * suffix = "parameters";
+                    if (ast->content.function_definition.parameter_count == 1) {
+                        suffix = "parameter";
+                    }
                     snprintf(args, sizeof(args), " <%d-%s>", ast->content.function_definition.parameter_count, suffix);
                 }
                 fprintf(file, "FunctionDefinition: '%s'%s\n", ast->content.function_definition.name->name, args);
                 int has_params_or_body = ast->content.function_definition.parameter_count > 0 || ast->content.function_definition.body != NULL;
                 print_type_child_labeled(file, depth, ancestors_info, ast->type, has_params_or_body, "ReturnType");
                 if (ast->content.function_definition.parameter_count > 0) {
-                    ancestors_info[depth] = ast->content.function_definition.body != NULL ? 2 : 0;
+                    ancestors_info[depth] = sibling_flag(ast->content.function_definition.body != NULL);
 
-                    print_tree_indent(file, depth, ancestors_info);
-                    fprintf(file, "%s", (ancestors_info[depth] & 2) > 0 ? "├── " : "└── ");
+                    print_tree_connector(file, depth, ancestors_info);
                     fprintf(file, "ParameterList\n");
 
                     for (unsigned int i = 0; i < ast->content.function_definition.parameter_count; i++) {
-                        ancestors_info[depth + 1] = i < ast->content.function_definition.parameter_count - 1 ? 2 : 0;
+                        ancestors_info[depth + 1] = sibling_flag(i < ast->content.function_definition.parameter_count - 1);
                         do_print_ast(ast->content.function_definition.parameters[i], file, depth + 2, ancestors_info, NULL);
                     }
                 }
@@ -314,14 +349,18 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
                     fprintf(file, "FunctionCallExpression: '%s' <no-arguments>\n",
                         ast->content.function_call.function->identifier->name);
                 } else {
+                    const char * plural = "s";
+                    if (ast->content.function_call.argument_count == 1) {
+                        plural = "";
+                    }
                     fprintf(file, "FunctionCallExpression: '%s' <%d-argument%s>\n",
                         ast->content.function_call.function->identifier->name,
                         ast->content.function_call.argument_count,
-                        ast->content.function_call.argument_count == 1 ? "" : "s");
+                        plural);
                 }
                 print_type_child_labeled(file, depth, ancestors_info, ast->type, ast->content.function_call.argument_count > 0, "ReturnType");
                 for (unsigned int i = 0; i < ast->content.function_call.argument_count; i++) {
-                    ancestors_info[depth] = i < ast->content.function_call.argument_count - 1 ? 2 : 0;
+                    ancestors_info[depth] = sibling_flag(i < ast->content.function_call.argument_count - 1);
                     do_print_ast(ast->content.function_call.arguments[i], file, depth + 1, ancestors_info, NULL);
                 }
             }

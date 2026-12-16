@@ -10,28 +10,28 @@ struct warning_entry {
 };
 
 static const struct warning_entry warning_table[WARNING_COUNT] = {
-    [WARNING_UNUSED_VARIABLE]          = { "unused-variable",          WARNING_CATEGORY_UNUSED },
-    [WARNING_UNUSED_PARAMETER]         = { "unused-parameter",         WARNING_CATEGORY_UNUSED },
-    [WARNING_EMPTY_COMPOUND_STATEMENT] = { "empty-compound-statement", WARNING_CATEGORY_EMPTY_BODY },
-    [WARNING_EMPTY_IF_BODY]            = { "empty-if-body",            WARNING_CATEGORY_EMPTY_BODY },
-    [WARNING_EMPTY_ELSE_BODY]          = { "empty-else-body",          WARNING_CATEGORY_EMPTY_BODY },
-    [WARNING_EMPTY_WHILE_BODY]         = { "empty-while-body",         WARNING_CATEGORY_EMPTY_BODY },
-    [WARNING_EMPTY_FUNCTION_BODY]      = { "empty-function-body",      WARNING_CATEGORY_EMPTY_BODY },
-    [WARNING_MISSING_RETURN]           = { "missing-return",           WARNING_CATEGORY_MISSING },
-    [WARNING_UNSPECIFIED_PARAMETERS]   = { "unspecified-parameters",   WARNING_CATEGORY_NONE },
-    [WARNING_SIGN_CONVERSION]          = { "sign-conversion",          WARNING_CATEGORY_SIGNEDNESS },
-    [WARNING_SIGN_COMPARE]             = { "sign-compare",             WARNING_CATEGORY_SIGNEDNESS },
-    [WARNING_REDUNDANT_LOGICAL_NOT]    = { "redundant-logical-not",    WARNING_CATEGORY_REDUNDANT },
-    [WARNING_CONSTANT_CONVERSION]      = { "constant-conversion",      WARNING_CATEGORY_NONE },
+    { "unused-variable",          WARNING_CATEGORY_UNUSED },
+    { "unused-parameter",         WARNING_CATEGORY_UNUSED },
+    { "empty-compound-statement", WARNING_CATEGORY_EMPTY_BODY },
+    { "empty-if-body",            WARNING_CATEGORY_EMPTY_BODY },
+    { "empty-else-body",          WARNING_CATEGORY_EMPTY_BODY },
+    { "empty-while-body",         WARNING_CATEGORY_EMPTY_BODY },
+    { "empty-function-body",      WARNING_CATEGORY_EMPTY_BODY },
+    { "missing-return",           WARNING_CATEGORY_MISSING },
+    { "unspecified-parameters",   WARNING_CATEGORY_NONE },
+    { "sign-conversion",          WARNING_CATEGORY_SIGNEDNESS },
+    { "sign-compare",             WARNING_CATEGORY_SIGNEDNESS },
+    { "redundant-logical-not",    WARNING_CATEGORY_REDUNDANT },
+    { "constant-conversion",      WARNING_CATEGORY_NONE },
 };
 
 static const char * category_names[WARNING_CATEGORY_COUNT] = {
-    [WARNING_CATEGORY_NONE]       = NULL,
-    [WARNING_CATEGORY_UNUSED]     = "unused",
-    [WARNING_CATEGORY_MISSING]    = "missing",
-    [WARNING_CATEGORY_EMPTY_BODY] = "empty-body",
-    [WARNING_CATEGORY_SIGNEDNESS] = "signedness",
-    [WARNING_CATEGORY_REDUNDANT]  = "redundant",
+    NULL,
+    "unused",
+    "missing",
+    "empty-body",
+    "signedness",
+    "redundant",
 };
 
 

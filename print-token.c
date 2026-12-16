@@ -23,7 +23,11 @@ void print_token(const struct token * token, FILE * file)
             fprintf(file, "<TOKEN_UNKNOWN_CHARACTER '%c'>\n", token_first_ch(token));
             break;
         case TOKEN_KIND_IDENTIFIER:
-            fprintf(file, "<TOKEN_%s '%s'>\n", token->identifier->keyword_code != KEYWORD_NONE ? "KEYWORD" : "IDENTIFIER", token->identifier->name);
+            if (token->identifier->keyword_code != KEYWORD_NONE) {
+                fprintf(file, "<TOKEN_KEYWORD '%s'>\n", token->identifier->name);
+            } else {
+                fprintf(file, "<TOKEN_IDENTIFIER '%s'>\n", token->identifier->name);
+            }
             break;
         case TOKEN_KIND_NUMBER:
             fprintf(file, "<TOKEN_NUMBER '%.*s'>\n", token->span.length, token->source->content + token->span.offset);

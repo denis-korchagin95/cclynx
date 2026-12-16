@@ -1,5 +1,4 @@
 #include <assert.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,6 +6,7 @@
 #include "error.h"
 #include "allocator.h"
 
+char error_message[ERROR_MESSAGE_SIZE];
 
 void error_list_init(struct error_list * list, struct memory_blob_pool * pool)
 {
@@ -19,10 +19,12 @@ void error_list_init(struct error_list * list, struct memory_blob_pool * pool)
     list->count = 0;
 }
 
-void error_list_add(struct error_list * list, const char * fmt, ...)
+void error_list_add(struct error_list * list, const char * path, unsigned int line, unsigned int column, const char * severity, const char * message)
 {
     assert(list != NULL);
-    assert(fmt != NULL);
+    assert(path != NULL);
+    assert(severity != NULL);
+    assert(message != NULL);
 
     list->count++;
 
@@ -30,20 +32,12 @@ void error_list_add(struct error_list * list, const char * fmt, ...)
         return;
     }
 
-    va_list args;
-    va_start(args, fmt);
-
-    va_list args_copy;
-    va_copy(args_copy, args);
-    int len = vsnprintf(NULL, 0, fmt, args_copy);
-    va_end(args_copy);
-
-    char * message = memory_blob_pool_alloc(list->pool, len + 1);
-    vsnprintf(message, len + 1, fmt, args);
-    va_end(args);
+    int len = snprintf(NULL, 0, "%s:%u:%u: %s: %s\n", path, line, column, severity, message);
+    char * text = memory_blob_pool_alloc(list->pool, len + 1);
+    snprintf(text, len + 1, "%s:%u:%u: %s: %s\n", path, line, column, severity, message);
 
     struct error_item * entry = memory_blob_pool_alloc(list->pool, sizeof(struct error_item));
-    entry->message = message;
+    entry->message = text;
     entry->next = NULL;
 
     *list->tail = entry;
@@ -67,13 +61,10 @@ void error_list_print(const struct error_list * list)
     fflush(stderr);
 }
 
-_Noreturn void cclynx_fatal_error(const char * fmt, ...)
+void cclynx_fatal_error(const char * message)
 {
-    assert(fmt != NULL);
+    assert(message != NULL);
 
-    va_list args;
-    va_start(args, fmt);
-    vfprintf(stderr, fmt, args);
-    va_end(args);
+    fputs(message, stderr);
     exit(1);
 }

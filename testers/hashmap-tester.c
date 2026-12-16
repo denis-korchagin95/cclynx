@@ -87,7 +87,8 @@ int main(const int argc, const char * argv[])
     FILE * file = fopen(argv[1], "r");
 
     if (file == NULL) {
-        cclynx_fatal_error("FATAL ERROR: Could not open file %s\n", argv[1]);
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "FATAL ERROR: Could not open file %s\n", argv[1]);
+        cclynx_fatal_error(error_message);
     }
 
     struct cclynx_context ctx;

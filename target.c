@@ -5,33 +5,33 @@
 #include "target.h"
 
 const struct target target_arm64_apple_darwin = {
-    .triple = "arm64-apple-darwin",
-    .arch = TARGET_ARCH_ARM64,
-    .system = TARGET_SYSTEM_DARWIN,
-    .object_format = TARGET_OBJECT_FORMAT_MACHO,
-    .symbol_prefix = "_",
-    .private_label_prefix = "L",
-    .is_char_signed = true,
+    "arm64-apple-darwin",
+    TARGET_ARCH_ARM64,
+    TARGET_SYSTEM_DARWIN,
+    TARGET_OBJECT_FORMAT_MACHO,
+    "_",
+    "L",
+    true,
 };
 
 const struct target target_aarch64_linux_gnu = {
-    .triple = "aarch64-linux-gnu",
-    .arch = TARGET_ARCH_ARM64,
-    .system = TARGET_SYSTEM_LINUX,
-    .object_format = TARGET_OBJECT_FORMAT_ELF,
-    .symbol_prefix = "",
-    .private_label_prefix = ".L",
-    .is_char_signed = false,
+    "aarch64-linux-gnu",
+    TARGET_ARCH_ARM64,
+    TARGET_SYSTEM_LINUX,
+    TARGET_OBJECT_FORMAT_ELF,
+    "",
+    ".L",
+    false,
 };
 
 const struct target target_aarch64_none_elf = {
-    .triple = "aarch64-none-elf",
-    .arch = TARGET_ARCH_ARM64,
-    .system = TARGET_SYSTEM_NONE,
-    .object_format = TARGET_OBJECT_FORMAT_ELF,
-    .symbol_prefix = "",
-    .private_label_prefix = ".L",
-    .is_char_signed = false,
+    "aarch64-none-elf",
+    TARGET_ARCH_ARM64,
+    TARGET_SYSTEM_NONE,
+    TARGET_OBJECT_FORMAT_ELF,
+    "",
+    ".L",
+    false,
 };
 
 struct target_alias

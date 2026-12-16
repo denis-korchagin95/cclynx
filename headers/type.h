@@ -1,7 +1,6 @@
 #ifndef CCLYNX_TYPE_H
 #define CCLYNX_TYPE_H 1
 
-#include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -40,50 +39,12 @@ extern struct type type_uint8;
 extern struct type type_char;
 extern struct type type_void;
 
-static inline int type_is_unsigned(const struct type * t)
-{
-    assert(t != NULL);
-
-    return (t->modifiers & TYPE_MODIFIER_UNSIGNED) != 0;
-}
-
-static inline int type_is_same(const struct type * a, const struct type * b)
-{
-    assert(a != NULL);
-    assert(b != NULL);
-
-    return a == b;
-}
-
-static inline int type_is_plain_char(const struct type * t)
-{
-    assert(t != NULL);
-
-    return type_is_same(t, &type_char);
-}
-
-static inline int type_is_integer(const struct type * t)
-{
-    assert(t != NULL);
-
-    return t->kind == TYPE_KIND_INTEGER || t->kind == TYPE_KIND_CHAR;
-}
-
-static inline int type_is_pointer(const struct type * t)
-{
-    assert(t != NULL);
-
-    return t->kind == TYPE_KIND_POINTER;
-}
-
-static inline int type_signedness_differs(const struct type * a, const struct type * b)
-{
-    assert(a != NULL);
-    assert(b != NULL);
-
-    return (a->modifiers & TYPE_MODIFIER_SIGN_MASK) != (b->modifiers & TYPE_MODIFIER_SIGN_MASK);
-}
-
+int type_is_unsigned(const struct type * t);
+int type_is_same(const struct type * a, const struct type * b);
+int type_is_plain_char(const struct type * t);
+int type_is_integer(const struct type * t);
+int type_is_pointer(const struct type * t);
+int type_signedness_differs(const struct type * a, const struct type * b);
 const char * type_stringify(const struct type * type);
 struct type * type_usual_arithmetic_conversion(struct type * lhs, struct type * rhs);
 long long int type_convert_value(const struct type * type, long long int value);
