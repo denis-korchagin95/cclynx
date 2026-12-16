@@ -89,3 +89,73 @@ TranslationUnit: '{{any}}'
                             └── descriptor: 'unsigned int'
 
 @endtest
+
+@test("It should parse a character constant as an int constant with its spelling")
+@given("file", filename="expr_char.c")
+int main() {
+    'a';
+}
+@whenRun("./bin/cclynx", args="--emit-ast")
+@expectOutput("stdout")
+TranslationUnit: 'expr_char.c'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── ExpressionStatement
+            └── CharacterConstant: 'a' (97)
+                └── Type
+                    ├── category: 'basic'
+                    └── descriptor: 'int'
+
+@endtest
+
+@test("It should print the spelling of a character constant with an escape sequence")
+@given("stdin")
+int main() {
+    '\n';
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: '{{any}}'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        └── ExpressionStatement
+            └── CharacterConstant: '\n' (10)
+                └── Type
+                    ├── category: 'basic'
+                    └── descriptor: 'int'
+
+@endtest
+
+@test("It should not warn when assigning character constants to char variables")
+@given("stdin")
+int main() {
+    char c;
+    unsigned char u;
+    signed char s;
+    c = 'a';
+    u = 'z';
+    s = '\0';
+    return c + u + s;
+}
+@whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
+@expectOutput("stderr")
+
+@endtest
+
+@test("It should report a character constant in an unexpected place")
+@given("stdin")
+int main() {
+    int x;
+    x = 1 'a';
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:3:11: ERROR: expected ';' but got character constant
+
+@endtest

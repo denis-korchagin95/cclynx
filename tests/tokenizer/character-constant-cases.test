@@ -1,0 +1,171 @@
+@test("It should tokenize character constants")
+@given("stdin")
+'a'
+'Z'
+'0'
+' '
+'/'
+'"'
+'#'
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stdout")
+<TOKEN_CHARACTER_CONSTANT 'a'>
+<TOKEN_CHARACTER_CONSTANT 'Z'>
+<TOKEN_CHARACTER_CONSTANT '0'>
+<TOKEN_CHARACTER_CONSTANT ' '>
+<TOKEN_CHARACTER_CONSTANT '/'>
+<TOKEN_CHARACTER_CONSTANT '"'>
+<TOKEN_CHARACTER_CONSTANT '#'>
+<TOKEN_EOS>
+
+@endtest
+
+@test("It should tokenize character constants with simple escape sequences")
+@given("stdin")
+'\a'
+'\b'
+'\f'
+'\n'
+'\r'
+'\t'
+'\v'
+'\0'
+'\''
+'\"'
+'\?'
+'\\'
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stdout")
+<TOKEN_CHARACTER_CONSTANT '\a'>
+<TOKEN_CHARACTER_CONSTANT '\b'>
+<TOKEN_CHARACTER_CONSTANT '\f'>
+<TOKEN_CHARACTER_CONSTANT '\n'>
+<TOKEN_CHARACTER_CONSTANT '\r'>
+<TOKEN_CHARACTER_CONSTANT '\t'>
+<TOKEN_CHARACTER_CONSTANT '\v'>
+<TOKEN_CHARACTER_CONSTANT '\0'>
+<TOKEN_CHARACTER_CONSTANT '\''>
+<TOKEN_CHARACTER_CONSTANT '\"'>
+<TOKEN_CHARACTER_CONSTANT '\?'>
+<TOKEN_CHARACTER_CONSTANT '\\'>
+<TOKEN_EOS>
+
+@endtest
+
+@test("It should tokenize character constants between other tokens")
+@given("stdin")
+x='a'+'\n';
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stdout")
+<TOKEN_IDENTIFIER 'x'>
+<TOKEN_PUNCTUATOR '='>
+<TOKEN_CHARACTER_CONSTANT 'a'>
+<TOKEN_PUNCTUATOR '+'>
+<TOKEN_CHARACTER_CONSTANT '\n'>
+<TOKEN_PUNCTUATOR ';'>
+<TOKEN_EOS>
+
+@endtest
+
+@test("It should not start a comment inside a character constant")
+@given("stdin")
+'/' / '*'
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stdout")
+<TOKEN_CHARACTER_CONSTANT '/'>
+<TOKEN_PUNCTUATOR '/'>
+<TOKEN_CHARACTER_CONSTANT '*'>
+<TOKEN_EOS>
+
+@endtest
+
+@test("It should raise an error on an empty character constant")
+@given("stdin")
+''
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: empty character constant
+
+@endtest
+
+@test("It should raise an error on a character constant unterminated at the end of line")
+@given("stdin")
+'a
+';
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: unterminated character constant
+
+@endtest
+
+@test("It should raise an error on a single quote at the end of file")
+@given("stdin")
+'
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: unterminated character constant
+
+@endtest
+
+@test("It should raise an error on an escape sequence at the end of file")
+@given("stdin")
+'\
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: unterminated character constant
+
+@endtest
+
+@test("It should raise an error on a multi-character character constant")
+@given("stdin")
+'ab'
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: multi-character character constants are not supported
+
+@endtest
+
+@test("It should raise an error on an unknown escape sequence")
+@given("stdin")
+'\q'
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: unknown escape sequence '\q'
+
+@endtest
+
+@test("It should raise an error on a hex escape sequence")
+@given("stdin")
+'\x41'
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: octal and hex escape sequences are not supported
+
+@endtest
+
+@test("It should raise an error on an octal escape sequence")
+@given("stdin")
+'\101'
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: octal and hex escape sequences are not supported
+
+@endtest
+
+@test("It should raise an error on an octal escape sequence starting with zero")
+@given("stdin")
+'\01'
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: octal and hex escape sequences are not supported
+
+@endtest
+
+@test("It should raise an error on a non-ASCII character constant")
+@given("stdin")
+'é'
+@whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
+@expectOutput("stderr")
+FATAL ERROR: non-ASCII character constants are not supported
+
+@endtest

@@ -8,6 +8,7 @@
 
 struct symbol;
 struct identifier;
+struct token;
 
 enum ast_node_kind
 {
@@ -94,6 +95,7 @@ struct ast_node
         struct constant
         {
             long long int value;
+            const struct token * token;
         } constant;
         struct binary_expression
         {

@@ -28,6 +28,9 @@ void print_token(const struct token * token, FILE * file)
         case TOKEN_KIND_NUMBER:
             fprintf(file, "<TOKEN_NUMBER '%.*s'>\n", token->span.length, token->source->content + token->span.offset);
             break;
+        case TOKEN_KIND_CHARACTER_CONSTANT:
+            fprintf(file, "<TOKEN_CHARACTER_CONSTANT %.*s>\n", token->span.length, token->source->content + token->span.offset);
+            break;
         case TOKEN_KIND_EQUAL_PUNCTUATOR:
             fprintf(file, "<TOKEN_SPECIAL_PUNCTUATOR '=='>\n");
             break;

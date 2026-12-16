@@ -15,6 +15,8 @@ struct token eos_token = {NULL, NULL, &eos_token, {0, 0, {0, 0}}, 0, TOKEN_KIND_
 
 static void read_identifier(struct tokenizer_context * ctx, struct source * source, struct token * token, int ch, uint32_t span_start, uint32_t span_line, uint32_t span_column);
 static void read_number(struct tokenizer_context * ctx, struct source * source, struct token * token, int ch, uint32_t span_start, uint32_t span_line, uint32_t span_column);
+static void read_character_constant(struct tokenizer_context * ctx, struct source * source, struct token * token, uint32_t span_start, uint32_t span_line, uint32_t span_column);
+static int simple_escape_value(int ch);
 static void skip_single_line_comment(struct tokenizer_context * ctx, struct source * source);
 static void skip_multi_line_comment(struct tokenizer_context * ctx, struct source * source);
 
@@ -125,6 +127,11 @@ void tokenizer_get_one_token(struct tokenizer_context * ctx, struct source * sou
 
         if (isdigit(ch)) {
             read_number(ctx, source, token, ch, span_start, span_line, span_column);
+            return;
+        }
+
+        if (ch == '\'') {
+            read_character_constant(ctx, source, token, span_start, span_line, span_column);
             return;
         }
 
@@ -370,6 +377,8 @@ const char * token_stringify(const struct token * token)
             return buffer;
         case TOKEN_KIND_NUMBER:
             return "number";
+        case TOKEN_KIND_CHARACTER_CONSTANT:
+            return "character constant";
         case TOKEN_KIND_PUNCTUATOR:
             snprintf(buffer, sizeof(buffer), "'%c'", token_first_ch(token));
             return buffer;
@@ -387,6 +396,113 @@ const char * token_stringify(const struct token * token)
             return "'||'";
         default:
             return "unknown token";
+    }
+}
+
+int token_character_value(const struct token * token)
+{
+    assert(token != NULL);
+
+    if (token->kind != TOKEN_KIND_CHARACTER_CONSTANT) {
+        cclynx_fatal_error("FATAL ERROR: expected character constant token\n");
+    }
+
+    const char * ptr = token->source->content + token->span.offset;
+
+    if (ptr[1] == '\\') {
+        return simple_escape_value(ptr[2]);
+    }
+
+    return ptr[1];
+}
+
+void read_character_constant(struct tokenizer_context * ctx, struct source * source, struct token * token, uint32_t span_start, uint32_t span_line, uint32_t span_column)
+{
+    assert(ctx != NULL);
+    assert(source != NULL);
+    assert(token != NULL);
+    (void)ctx;
+
+    int ch = source_get_char(source);
+
+    if (ch == '\'') {
+        cclynx_fatal_error("FATAL ERROR: empty character constant\n");
+    }
+
+    if (ch == EOF || ch == '\n') {
+        cclynx_fatal_error("FATAL ERROR: unterminated character constant\n");
+    }
+
+    if (ch >= 0x80) {
+        cclynx_fatal_error("FATAL ERROR: non-ASCII character constants are not supported\n");
+    }
+
+    if (ch == '\\') {
+        int escape = source_get_char(source);
+
+        if (escape == EOF || escape == '\n') {
+            cclynx_fatal_error("FATAL ERROR: unterminated character constant\n");
+        }
+
+        if (escape == 'x' || (escape >= '1' && escape <= '7')) {
+            cclynx_fatal_error("FATAL ERROR: octal and hex escape sequences are not supported\n");
+        }
+
+        if (escape == '0') {
+            int next = source_get_char(source);
+            source_unget_char(source, next);
+
+            if (next >= '0' && next <= '7') {
+                cclynx_fatal_error("FATAL ERROR: octal and hex escape sequences are not supported\n");
+            }
+        } else if (simple_escape_value(escape) < 0) {
+            cclynx_fatal_error("FATAL ERROR: unknown escape sequence '\\%c'\n", escape);
+        }
+    }
+
+    int closing = source_get_char(source);
+
+    if (closing == EOF || closing == '\n') {
+        cclynx_fatal_error("FATAL ERROR: unterminated character constant\n");
+    }
+
+    if (closing != '\'') {
+        cclynx_fatal_error("FATAL ERROR: multi-character character constants are not supported\n");
+    }
+
+    token->kind = TOKEN_KIND_CHARACTER_CONSTANT;
+    token->span.offset = span_start;
+    token->span.length = (uint32_t)(source->cursor - span_start);
+    token->span.position.line = span_line;
+    token->span.position.column = span_column;
+}
+
+int simple_escape_value(int ch)
+{
+    switch (ch) {
+        case 'a':
+            return '\a';
+        case 'b':
+            return '\b';
+        case 'f':
+            return '\f';
+        case 'n':
+            return '\n';
+        case 'r':
+            return '\r';
+        case 't':
+            return '\t';
+        case 'v':
+            return '\v';
+        case '0':
+            return 0;
+        case '\'':
+        case '"':
+        case '?':
+        case '\\':
+            return ch;
+        default:
+            return -1;
     }
 }
 

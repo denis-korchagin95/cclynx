@@ -54,6 +54,7 @@ static bool parse_declarator(struct parser_context * ctx, struct type * type, st
 static struct type * parse_pointer(struct parser_context * ctx, struct type * type);
 static bool parse_direct_declarator(struct parser_context * ctx, struct declarator * declarator);
 static struct ast_node * parse_number(struct parser_context * ctx, const struct token * token);
+static struct ast_node * parse_character_constant(struct parser_context * ctx, const struct token * token);
 void parse_declaration_specifiers(struct parser_context * ctx, struct declaration_specifiers * specifiers);
 struct type * resolve_type(struct declaration_specifiers * specifiers);
 
@@ -1212,7 +1213,10 @@ struct ast_node * parse_number(struct parser_context * ctx, const struct token *
 {
     assert(ctx != NULL);
     assert(token != NULL);
-    assert(token->kind == TOKEN_KIND_NUMBER);
+
+    if (token->kind != TOKEN_KIND_NUMBER) {
+        cclynx_fatal_error("FATAL ERROR: expected number token\n");
+    }
 
     const char * ptr = token->source->content + token->span.offset;
     int is_unsigned = token->flags & TOKEN_FLAG_IS_UNSIGNED;
@@ -1230,6 +1234,22 @@ struct ast_node * parse_number(struct parser_context * ctx, const struct token *
     number->content.constant.value = value;
 
     return number;
+}
+
+struct ast_node * parse_character_constant(struct parser_context * ctx, const struct token * token)
+{
+    assert(ctx != NULL);
+    assert(token != NULL);
+
+    if (token->kind != TOKEN_KIND_CHARACTER_CONSTANT) {
+        cclynx_fatal_error("FATAL ERROR: expected character constant token\n");
+    }
+
+    struct ast_node * constant = ast_create_node(ctx->pool, AST_NODE_KIND_INTEGER_CONSTANT_EXPRESSION, &type_sint32);
+    constant->content.constant.value = token_character_value(token);
+    constant->content.constant.token = token;
+
+    return constant;
 }
 
 struct ast_node * parse_unary_expression(struct parser_context * ctx)
@@ -1377,6 +1397,10 @@ struct ast_node * parse_primary_expression(struct parser_context * ctx)
 
     if (current_token->kind == TOKEN_KIND_NUMBER) {
         return parse_number(ctx, current_token);
+    }
+
+    if (current_token->kind == TOKEN_KIND_CHARACTER_CONSTANT) {
+        return parse_character_constant(ctx, current_token);
     }
 
     if (current_token->kind == TOKEN_KIND_IDENTIFIER) {

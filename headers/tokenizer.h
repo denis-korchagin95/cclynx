@@ -32,6 +32,7 @@ enum token_kind
     TOKEN_KIND_UNKNOWN_CHARACTER = 0,
     TOKEN_KIND_IDENTIFIER,
     TOKEN_KIND_NUMBER,
+    TOKEN_KIND_CHARACTER_CONSTANT,
 
     TOKEN_KIND_PUNCTUATOR = 1000,
     TOKEN_KIND_SPECIAL_PUNCTUATOR = 1001,
@@ -66,5 +67,6 @@ void tokenizer_init(struct tokenizer_context * ctx, struct hashmap * identifier_
 void tokenizer_get_one_token(struct tokenizer_context * ctx, struct source * source, struct token * token);
 struct token * tokenizer_tokenize_file(struct tokenizer_context * ctx, struct source * source);
 const char * token_stringify(const struct token * token);
+int token_character_value(const struct token * token);
 
 #endif /* CCLYNX_TOKENIZER_H */

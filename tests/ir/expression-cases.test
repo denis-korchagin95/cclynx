@@ -937,3 +937,19 @@ OP_RETURN t4
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate IR code for character constants with escape sequences")
+@given("stdin")
+int main() {
+    return '\n' + '\\';
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 10, t0
+OP_CONST 92, t1
+OP_ADD t0, t1, t2
+OP_RETURN t2
+OP_FUNC_END
+
+@endtest

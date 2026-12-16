@@ -6,6 +6,7 @@
 #include "print-ast.h"
 
 #include "ast.h"
+#include "tokenizer.h"
 #include "symbol.h"
 #include "identifier.h"
 #include "type.h"
@@ -256,7 +257,13 @@ void do_print_ast(const struct ast_node * ast, FILE * file, int depth, unsigned 
             break;
         case AST_NODE_KIND_INTEGER_CONSTANT_EXPRESSION:
             {
-                fprintf(file, "IntegerConstant: '%lld'\n", ast->content.constant.value);
+                const struct token * token = ast->content.constant.token;
+
+                if (token != NULL && token->kind == TOKEN_KIND_CHARACTER_CONSTANT) {
+                    fprintf(file, "CharacterConstant: %.*s (%lld)\n", token->span.length, token->source->content + token->span.offset, ast->content.constant.value);
+                } else {
+                    fprintf(file, "IntegerConstant: '%lld'\n", ast->content.constant.value);
+                }
                 print_type_child(file, depth, ancestors_info, ast->type, 0);
             }
             break;
