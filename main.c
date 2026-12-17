@@ -282,7 +282,7 @@ void show_usage(const char * program_name, FILE * output)
     fprintf(output, "\t--no-warnings\n\t    Suppress all warning messages.\n\n");
     fprintf(output, "\t-Wall\n\t    Enable all warnings.\n\n");
     fprintf(output, "\t-Wno-<name>\n\t    Disable a specific warning or category.\n\n");
-    fprintf(output, "\t-Wtolerant\n\t    Suppress noisy warnings (signedness).\n\n");
+    fprintf(output, "\t-Wtolerant\n\t    Suppress noisy warnings (signedness, redundant, empty translation unit).\n\n");
     fprintf(output, "\t--target=<triple>\n\t    Generate code for the target: %s (default: %s).\n\n", target_supported_triples(), target_default()->triple);
     fprintf(output, "\t-fsigned-char\n\t    Treat plain 'char' as signed (default on arm64-apple-darwin).\n\n");
     fprintf(output, "\t-funsigned-char\n\t    Treat plain 'char' as unsigned (default on aarch64-linux-gnu and aarch64-none-elf).\n\n");

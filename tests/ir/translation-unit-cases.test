@@ -1,0 +1,6 @@
+@test("It should generate empty IR for an empty file")
+@given("stdin")
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+
+@endtest

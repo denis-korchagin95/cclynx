@@ -106,12 +106,20 @@
 
 **Category:** (none)
 
+### empty-translation-unit
+
+**Message:** "ISO C requires a translation unit to contain at least one declaration"
+
+**Trigger:** The file contains no tokens: it is empty or holds only comments and whitespace. The output is a `.text` section with a single `nop`.
+
+**Category:** empty-body (suppressed by default in tolerant mode, enabled by -Wall)
+
 
 ## Warning Modes
 
 ### Default behavior
   Tolerant mode is active by default. All warnings are enabled except those
-  in the tolerant suppression list (signedness, redundant).
+  in the tolerant suppression list (signedness, redundant, empty-translation-unit).
   This means correct C code compiles cleanly without noise.
 
 ### --no-warnings
@@ -152,7 +160,7 @@
   
   **missing**          : missing-return (enabled by default)
   
-  **empty-body**       : empty-compound-statement, empty-if-body, empty-else-body, empty-while-body, empty-function-body (enabled by default)
+  **empty-body**       : empty-compound-statement, empty-if-body, empty-else-body, empty-while-body, empty-function-body (enabled by default), empty-translation-unit (suppressed by default in tolerant mode, enabled by -Wall)
   
   **signedness**       : sign-conversion, sign-compare (suppressed by default in tolerant mode, enabled by -Wall)
   

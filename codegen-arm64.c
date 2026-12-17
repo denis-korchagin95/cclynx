@@ -635,11 +635,14 @@ void codegen_arm64_generate(struct codegen_context * ctx, struct ir_program * pr
     assert(ctx != NULL);
     assert(program != NULL);
     assert(file != NULL);
-    assert(program->function_count > 0);
 
     ctx->output = file;
 
     emit_text_section(ctx, file);
+
+    if (program->function_count == 0) {
+        fprintf(file, "    nop\n");
+    }
 
     for (size_t func_idx = 0; func_idx < program->function_count; ++func_idx) {
         struct ir_function * func = program->functions[func_idx];

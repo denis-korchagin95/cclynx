@@ -59,7 +59,6 @@ void print_ir_program(const struct ir_program * program, FILE * file)
 {
     assert(program != NULL);
     assert(file != NULL);
-    assert(program->function_count > 0);
 
     for (size_t func_idx = 0; func_idx < program->function_count; ++func_idx) {
         const struct ir_function * func = program->functions[func_idx];

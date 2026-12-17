@@ -1,0 +1,22 @@
+@test("It should generate a nop for an empty file")
+@given("stdin")
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+    nop
+
+@endtest
+
+@test("It should generate a nop for a file with only comments")
+@given("stdin")
+// comment
+@whenRun("./bin/cclynx", args="--emit-asm --target=aarch64-linux-gnu /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+    nop
+
+@endtest

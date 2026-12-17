@@ -348,6 +348,11 @@ struct ast_node * parse_translation_unit(struct parser_context * ctx)
 
     ctx->current_scope = scope_push(ctx->current_scope, ctx->pool);
 
+    if (parser_peek_token(ctx) == &eos_token) {
+        struct source_position position = {1, 1};
+        parser_report_warning_at(ctx, WARNING_EMPTY_TRANSLATION_UNIT, position, "ISO C requires a translation unit to contain at least one declaration");
+    }
+
     while (parser_peek_token(ctx) != &eos_token) {
         struct ast_node * function_def = parse_function_definition(ctx);
 

@@ -23,6 +23,7 @@ static const struct warning_entry warning_table[WARNING_COUNT] = {
     { "sign-compare",             WARNING_CATEGORY_SIGNEDNESS },
     { "redundant-logical-not",    WARNING_CATEGORY_REDUNDANT },
     { "constant-conversion",      WARNING_CATEGORY_NONE },
+    { "empty-translation-unit",   WARNING_CATEGORY_EMPTY_BODY },
 };
 
 static const char * category_names[WARNING_CATEGORY_COUNT] = {
@@ -71,6 +72,7 @@ void warning_apply_tolerant(struct warning_flags * flags)
         if (
             warning_table[i].category == WARNING_CATEGORY_SIGNEDNESS
             || warning_table[i].category == WARNING_CATEGORY_REDUNDANT
+            || i == WARNING_EMPTY_TRANSLATION_UNIT
         ) {
             flags->enabled[i] = false;
         }
