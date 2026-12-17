@@ -1122,11 +1122,17 @@ struct ast_node * parse_postfix_expression(struct parser_context * ctx)
 
         if (token_is_punctuator(next_token, '(')) {
             parser_get_token(ctx);
-            struct symbol * function_symbol = symbol_lookup(current_token->identifier, SYMBOL_KIND_FUNCTION);
+            struct symbol * function_symbol = symbol_lookup(current_token->identifier, SYMBOL_KIND_ANY);
 
-            if (function_symbol == NULL) {
-                snprintf(error_message, ERROR_MESSAGE_SIZE, "call to undeclared function '%s'", current_token->identifier->name);
-                parser_report_error(ctx, current_token, error_message);
+            if (function_symbol == NULL || function_symbol->kind != SYMBOL_KIND_FUNCTION) {
+                if (function_symbol == NULL) {
+                    snprintf(error_message, ERROR_MESSAGE_SIZE, "call to undeclared function '%s'", current_token->identifier->name);
+                    parser_report_error(ctx, current_token, error_message);
+                } else {
+                    function_symbol->flags |= SYMBOL_FLAG_USED;
+                    snprintf(error_message, ERROR_MESSAGE_SIZE, "called object type '%s' is not a function or function pointer", type_stringify(function_symbol->type));
+                    parser_report_error(ctx, next_token, error_message);
+                }
 
                 next_token = parser_get_token(ctx);
                 while (!token_is_punctuator(next_token, ')') && next_token != &eos_token) {

@@ -443,6 +443,63 @@ int main() {
 
 @endtest
 
+@test("It should raise an error when a variable is called")
+@given("stdin")
+int main(void) {
+    int x;
+    x = 1;
+    return x(2);
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:4:13: ERROR: called object type 'int' is not a function or function pointer
+
+@endtest
+
+@test("It should raise an error when a parameter is called")
+@given("stdin")
+int g(int p) {
+    return p(1, 2);
+}
+
+int main(void) {
+    return g(1);
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:13: ERROR: called object type 'int' is not a function or function pointer
+
+@endtest
+
+@test("It should raise an error when a local variable hiding a function is called")
+@given("stdin")
+int f(void) {
+    return 1;
+}
+
+int main(void) {
+    int f;
+    f = 2;
+    return f();
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:8:13: ERROR: called object type 'int' is not a function or function pointer
+
+@endtest
+
+@test("It should raise an error when a pointer variable is called")
+@given("stdin")
+int main(void) {
+    long * q;
+    return q(1);
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:3:13: ERROR: called object type 'long *' is not a function or function pointer
+
+@endtest
+
 @test("It should insert implicit cast on function argument when signedness differs")
 @given("stdin")
 int foo(int a) {

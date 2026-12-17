@@ -14,7 +14,7 @@ struct symbol * symbol_lookup(const struct identifier * identifier, enum symbol_
     assert(identifier != NULL);
 
     for (const struct symbol_list * it = identifier->symbols; it != NULL; it = it->next) {
-        if (it->symbol->kind == kind) {
+        if (kind == SYMBOL_KIND_ANY || it->symbol->kind == kind) {
             return it->symbol;
         }
     }
