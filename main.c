@@ -88,6 +88,12 @@ int main(const int argc, const char * argv[])
     struct ir_program ir_program;
     ir_program_init(&ir_program);
 
+    if (tokenizer_ctx.errors.count > 0) {
+        error_list_print(&tokenizer_ctx.errors);
+        exit_code = 1;
+        goto cleanup;
+    }
+
     struct parser_context parser_ctx;
     parser_init_context(&parser_ctx, tokens, &ctx.pool, &ctx.global_scope, source_filename);
     parser_ctx.warning_flags = warning_flags;

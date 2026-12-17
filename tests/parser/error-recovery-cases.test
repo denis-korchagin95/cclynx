@@ -154,7 +154,7 @@ int main() {
     return 42;
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stderr")
-{{any}}:0:0: ERROR: expected '}' but got end of file
+{{any}}:2:15: ERROR: expected '}' but got end of file
 
 @endtest
 
@@ -191,5 +191,90 @@ int main() {
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stderr")
 {{any}}:2:5: ERROR: expected expression but got '!='
+
+@endtest
+
+@test("It should report an unterminated comment at its start and stop before parsing")
+@given("stdin")
+int main(void) {
+    /* never ends
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:5: ERROR: unterminated comment
+
+@endtest
+
+@test("It should report end of file inside an expression at the end of the last line")
+@given("stdin")
+int main(void) {
+    int i;
+    if (i
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:3:10: ERROR: expected ')' but got end of file
+{{any}}:3:10: ERROR: expected '}' but got end of file
+
+@endtest
+
+@test("It should report end of file after a type specifier at top level")
+@given("stdin")
+int
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:1:4: ERROR: expected identifier but got end of file
+
+@endtest
+
+@test("It should report end of file after a function definition at top level")
+@given("stdin")
+int main(void) {
+    return 0;
+}
+int
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:4:4: ERROR: expected identifier but got end of file
+
+@endtest
+
+@test("It should report end of file after a comma in a parameter list")
+@given("stdin")
+int f(int a,
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:1:13: ERROR: expected type specifier but got end of file
+{{any}}:1:13: ERROR: expected ')' but got end of file
+
+@endtest
+
+@test("It should report end of file after an opening parenthesis of a parameter list")
+@given("stdin")
+int f(
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:1:7: ERROR: expected type specifier but got end of file
+{{any}}:1:7: ERROR: expected ')' but got end of file
+
+@endtest
+
+@test("It should report a semicolon at top level")
+@given("stdin")
+;
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:1:1: ERROR: expected type specifier but got ';'
+
+@endtest
+
+@test("It should report a missing parameter after a trailing comma")
+@given("stdin")
+int f(int a, ) {
+    return a;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:1:14: ERROR: expected type specifier but got ')'
 
 @endtest

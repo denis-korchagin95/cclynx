@@ -2,6 +2,7 @@
 #define CCLYNX_TOKENIZER_H 1
 
 #include "source.h"
+#include "error.h"
 
 struct hashmap;
 
@@ -61,6 +62,7 @@ struct memory_blob_pool;
 struct tokenizer_context {
     struct memory_blob_pool * pool;
     struct hashmap * identifier_table;
+    struct error_list errors;
 };
 
 void tokenizer_init(struct tokenizer_context * ctx, struct hashmap * identifier_table, struct memory_blob_pool * pool);

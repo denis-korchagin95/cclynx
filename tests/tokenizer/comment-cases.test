@@ -63,7 +63,7 @@ int main() { /* /* */ * / return 42; }
 int main() { /* unterminated
 @whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
 @expectOutput("stderr")
-FATAL ERROR: unterminated comment
+{{any}}:1:14: ERROR: unterminated comment
 
 @endtest
 
@@ -72,6 +72,6 @@ FATAL ERROR: unterminated comment
 /* *
 @whenRun("./bin/cclynx", args="--emit-tokens /dev/stdin")
 @expectOutput("stderr")
-FATAL ERROR: unterminated comment
+{{any}}:1:1: ERROR: unterminated comment
 
 @endtest

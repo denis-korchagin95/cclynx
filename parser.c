@@ -218,9 +218,7 @@ static bool parse_direct_declarator(struct parser_context * ctx, struct declarat
     if (current_token->kind != TOKEN_KIND_IDENTIFIER) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected identifier but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         return false;
     }
 
@@ -307,7 +305,6 @@ static void parser_synchronize_toplevel(struct parser_context * ctx)
         }
         token = parser_get_token(ctx);
     }
-    parser_putback_token(token, ctx);
 }
 
 static void report_unused_variables(struct parser_context * ctx)
@@ -349,8 +346,7 @@ struct ast_node * parse_translation_unit(struct parser_context * ctx)
     ctx->current_scope = scope_push(ctx->current_scope, ctx->pool);
 
     if (parser_peek_token(ctx) == &eos_token) {
-        struct source_position position = {1, 1};
-        parser_report_warning_at(ctx, WARNING_EMPTY_TRANSLATION_UNIT, position, "ISO C requires a translation unit to contain at least one declaration");
+        parser_report_warning(ctx, WARNING_EMPTY_TRANSLATION_UNIT, &eos_token, "ISO C requires a translation unit to contain at least one declaration");
     }
 
     while (parser_peek_token(ctx) != &eos_token) {
@@ -416,9 +412,7 @@ struct ast_node * parse_compound_statement(struct parser_context * ctx)
     if (!token_is_punctuator(current_token, '{')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected '{' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         return NULL;
     }
 
@@ -482,9 +476,7 @@ struct ast_node * parse_if_statement(struct parser_context * ctx, struct token *
     if (!token_is_punctuator(current_token, '(')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected '(' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         parser_synchronize_statement(ctx);
         return NULL;
     }
@@ -501,9 +493,7 @@ struct ast_node * parse_if_statement(struct parser_context * ctx, struct token *
     if (!token_is_punctuator(current_token, ')')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ')' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         parser_synchronize_statement(ctx);
         return NULL;
     }
@@ -573,9 +563,7 @@ struct ast_node * parse_break_statement(struct parser_context * ctx, struct toke
     if (!token_is_punctuator(current_token, ';')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ';' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         parser_synchronize_statement(ctx);
         return NULL;
     }
@@ -601,9 +589,7 @@ struct ast_node * parse_continue_statement(struct parser_context * ctx, struct t
     if (!token_is_punctuator(current_token, ';')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ';' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         parser_synchronize_statement(ctx);
         return NULL;
     }
@@ -649,9 +635,7 @@ struct ast_node * parse_return_statement(struct parser_context * ctx)
     if (!token_is_punctuator(current_token, ';')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ';' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         parser_synchronize_statement(ctx);
         return NULL;
     }
@@ -690,9 +674,7 @@ struct ast_node * parse_while_statement(struct parser_context * ctx, struct toke
     if (!token_is_punctuator(current_token, '(')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected '(' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         parser_synchronize_statement(ctx);
         return NULL;
     }
@@ -711,9 +693,7 @@ struct ast_node * parse_while_statement(struct parser_context * ctx, struct toke
     if (!token_is_punctuator(current_token, ')')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ')' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         parser_synchronize_statement(ctx);
         return NULL;
     }
@@ -759,9 +739,7 @@ struct ast_node * parse_expression_statement(struct parser_context * ctx)
     if (!token_is_punctuator(current_token, ';')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ';' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         parser_synchronize_statement(ctx);
         return NULL;
     }
@@ -787,9 +765,7 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
         struct token * error_token = parser_get_token(ctx);
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected type specifier but got %s", token_stringify(error_token));
         parser_report_error(ctx, error_token, error_message);
-        if (error_token != &eos_token) {
-            parser_putback_token(error_token, ctx);
-        }
+        parser_putback_token(error_token, ctx);
         parser_synchronize_toplevel(ctx);
         return NULL;
     }
@@ -823,9 +799,7 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
     if (!token_is_punctuator(current_token, '(')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected '(' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         parser_synchronize_toplevel(ctx);
         return NULL;
     }
@@ -862,9 +836,7 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
     if (!token_is_punctuator(current_token, ')')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ')' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         parser_synchronize_toplevel(ctx);
         if (parameter_presence == PARAMETER_PRESENCE_SPECIFIED) {
             report_unused_variables(ctx);
@@ -930,9 +902,7 @@ struct ast_node * parse_declaration(struct parser_context * ctx)
         struct token * error_token = parser_get_token(ctx);
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected type specifier but got %s", token_stringify(error_token));
         parser_report_error(ctx, error_token, error_message);
-        if (error_token != &eos_token) {
-            parser_putback_token(error_token, ctx);
-        }
+        parser_putback_token(error_token, ctx);
         parser_synchronize_statement(ctx);
         return NULL;
     }
@@ -971,9 +941,7 @@ struct ast_node * parse_declaration(struct parser_context * ctx)
     if (!token_is_punctuator(current_token, ';')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ';' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         parser_synchronize_statement(ctx);
         return NULL;
     }
@@ -1081,9 +1049,7 @@ struct ast_node * parse_cast_expression(struct parser_context * ctx)
     if (!token_is_punctuator(current_token, ')')) {
         snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ')' but got %s", token_stringify(current_token));
         parser_report_error(ctx, current_token, error_message);
-        if (current_token != &eos_token) {
-            parser_putback_token(current_token, ctx);
-        }
+        parser_putback_token(current_token, ctx);
         return NULL;
     }
 
@@ -1169,9 +1135,7 @@ struct ast_node * parse_postfix_expression(struct parser_context * ctx)
                 if (!token_is_punctuator(next_token, ')')) {
                     snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ')' but got %s", token_stringify(next_token));
                     parser_report_error(ctx, next_token, error_message);
-                    if (next_token != &eos_token) {
-                        parser_putback_token(next_token, ctx);
-                    }
+                    parser_putback_token(next_token, ctx);
                     return NULL;
                 }
             }
@@ -1457,9 +1421,7 @@ struct ast_node * parse_primary_expression(struct parser_context * ctx)
         if (!token_is_punctuator(current_token, ')')) {
             snprintf(error_message, ERROR_MESSAGE_SIZE, "expected ')' but got %s", token_stringify(current_token));
             parser_report_error(ctx, current_token, error_message);
-            if (current_token != &eos_token) {
-                parser_putback_token(current_token, ctx);
-            }
+            parser_putback_token(current_token, ctx);
             return NULL;
         }
 
@@ -1469,9 +1431,7 @@ struct ast_node * parse_primary_expression(struct parser_context * ctx)
     snprintf(error_message, ERROR_MESSAGE_SIZE, "expected expression but got %s", token_stringify(current_token));
     parser_report_error(ctx, current_token, error_message);
 
-    if (current_token != &eos_token) {
-        parser_putback_token(current_token, ctx);
-    }
+    parser_putback_token(current_token, ctx);
 
     return NULL;
 }
@@ -1505,7 +1465,7 @@ void parser_putback_token(struct token * token, struct parser_context * ctx)
     assert(ctx != NULL);
 
     if (token == &eos_token) {
-        cclynx_fatal_error("FATAL ERROR: Trying to putback EOS token!\n");
+        return;
     }
 
     if (ctx->token_buffer_pos >= MAX_TOKEN_BUFFER_SIZE) {
@@ -1548,10 +1508,8 @@ struct ast_node * parse_function_parameter(struct parser_context * ctx)
     if (parameter_type == NULL) {
         struct token * next = parser_get_token(ctx);
         parser_putback_token(next, ctx);
-        if (token_is_identifier(next)) {
-            snprintf(error_message, ERROR_MESSAGE_SIZE, "expected type specifier but got %s", token_stringify(next));
-            parser_report_error(ctx, next, error_message);
-        }
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "expected type specifier but got %s", token_stringify(next));
+        parser_report_error(ctx, next, error_message);
         return NULL;
     }
 

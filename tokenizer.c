@@ -18,7 +18,7 @@ static void read_number(struct tokenizer_context * ctx, struct source * source, 
 static void read_character_constant(struct source * source, struct token * token, uint32_t span_start, uint32_t span_line, uint32_t span_column);
 static int simple_escape_value(int ch);
 static void skip_single_line_comment(struct source * source);
-static void skip_multi_line_comment(struct source * source);
+static void skip_multi_line_comment(struct tokenizer_context * ctx, struct source * source, uint32_t span_line, uint32_t span_column);
 
 
 void tokenizer_init(struct tokenizer_context * ctx, struct hashmap * identifier_table, struct memory_blob_pool * pool)
@@ -29,6 +29,7 @@ void tokenizer_init(struct tokenizer_context * ctx, struct hashmap * identifier_
     memset(ctx, 0, sizeof(struct tokenizer_context));
     ctx->pool = pool;
     ctx->identifier_table = identifier_table;
+    error_list_init(&ctx->errors, pool);
 }
 
 struct token * tokenizer_tokenize_file(struct tokenizer_context * ctx, struct source * source)
@@ -46,6 +47,8 @@ struct token * tokenizer_tokenize_file(struct tokenizer_context * ctx, struct so
         tokenizer_get_one_token(ctx, source, &temp);
 
         if (temp.kind == TOKEN_KIND_EOS) {
+            eos_token.source = source;
+            eos_token.span = temp.span;
             *next_token = &eos_token;
             break;
         }
@@ -79,8 +82,15 @@ void tokenizer_get_one_token(struct tokenizer_context * ctx, struct source * sou
 
         if (ch == EOF) {
             token->kind = TOKEN_KIND_EOS;
-            token->span.offset = 0;
+            token->span.offset = (uint32_t) source->size;
             token->span.length = 0;
+            if (source->size > 0 && source->content[source->size - 1] == '\n') {
+                token->span.position.line = source->line - 1;
+                token->span.position.column = source->previous_column;
+            } else {
+                token->span.position.line = source->line;
+                token->span.position.column = source->column;
+            }
             return;
         }
 
@@ -97,7 +107,7 @@ void tokenizer_get_one_token(struct tokenizer_context * ctx, struct source * sou
             }
 
             if (next_char == '*') {
-                skip_multi_line_comment(source);
+                skip_multi_line_comment(ctx, source, span_line, span_column);
                 continue;
             }
 
@@ -514,14 +524,16 @@ void skip_single_line_comment(struct source * source)
     } while (ch != '\n' && ch != EOF);
 }
 
-void skip_multi_line_comment(struct source * source)
+void skip_multi_line_comment(struct tokenizer_context * ctx, struct source * source, uint32_t span_line, uint32_t span_column)
 {
+    assert(ctx != NULL);
     assert(source != NULL);
     for (;;) {
         int ch = source_get_char(source);
 
         if (ch == EOF) {
-            cclynx_fatal_error("FATAL ERROR: unterminated comment\n");
+            error_list_add(&ctx->errors, source->path, span_line, span_column, "ERROR", "unterminated comment");
+            return;
         }
 
         if (ch == '*') {

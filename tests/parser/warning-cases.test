@@ -893,7 +893,7 @@ void foo(int x) {
 /* comment */
 @whenRun("./bin/cclynx", args="--emit-ast -Wall /dev/stdin")
 @expectOutput("stderr")
-{{any}}:1:1: WARNING: ISO C requires a translation unit to contain at least one declaration
+{{any}}:3:14: WARNING: ISO C requires a translation unit to contain at least one declaration
 
 @endtest
 
