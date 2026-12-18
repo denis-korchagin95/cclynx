@@ -15,6 +15,7 @@ The project follows [ROADMAP.md](ROADMAP.md): pre-alpha, alpha, beta (self-hosti
 - A new feature is accepted only if it belongs to the current stage of the roadmap.
 - Changes outside the roadmap are not accepted, however useful they look.
 - Optimizations are not accepted before beta is reached. The `-Oas-is` translation never changes.
+- Optimizations are written from scratch on cclynx's own IR, not delegated to LLVM. LLVM may be considered only once that IR has settled and the path from scratch is complete: cclynx is an educational compiler first.
 - New targets are not accepted before beta is reached either; until then cclynx supports `arm64-apple-darwin`, `aarch64-linux-gnu` and `aarch64-none-elf`.
 - Bug fixes in what the compiler already supports are always welcome.
 

@@ -39,6 +39,7 @@ Self-hosting on Linux AArch64 with glibc; `as`, `ld` and libc stay external. The
 ## After beta
 
 - Optimization levels above `-Oas-is`, as separate passes. `volatile` comes first. `-Oas-is` stays as it is.
+- Optimizations are written from scratch on cclynx's own IR. LLVM is not used for them until that IR has settled and the path from scratch is complete: cclynx is an educational compiler first, and the point is to show every step.
 - New targets: other architectures and object formats beyond the three supported ones (`arm64-apple-darwin`, `aarch64-linux-gnu`, `aarch64-none-elf`).
 - The rest of C that neither stage needs: `typedef`, more types and preprocessor features, better diagnostics.
 
