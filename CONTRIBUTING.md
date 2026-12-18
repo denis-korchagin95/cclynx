@@ -67,7 +67,7 @@ Markdown files are checked by `markdownlint-cli2` with the rules in `.markdownli
 make lint-md
 ```
 
-`make check` runs everything: `test-all` and `lint-md`.
+`make check` runs everything: `lint-md` and `test-all`.
 
 ```bash
 make check
@@ -128,17 +128,11 @@ OP_FUNC "main"
 
 ## Code style
 
-CClynx will compile its own sources one day, so they stay in the subset of C it is going to support:
+Follow [CODESTYLE.md](CODESTYLE.md) for C sources and the Makefile. Above all:
 
-- Use as few C features as possible. Every construct in the sources is one more thing cclynx has to support before it can compile itself, so write the change with what the code already uses, even if it takes a few more lines.
-- C11, built with `-Wall -Wextra -pedantic`; no new compiler warnings.
-- No designated initializers (`.field =`, `[X] =`): use positional initializers and list every field, `NULL` included. Sparse tables list every enum entry.
-- No `inline`, `_Noreturn`, `?:`, `(void)` casts or variadic functions of your own. Formatted messages go through `snprintf(error_message, ERROR_MESSAGE_SIZE, ...)` and then `parser_report_error` or `cclynx_fatal_error`.
-- No comments in the code. Explain the change in the commit message or the pull request.
+- Use as few C features as possible: every construct in the sources is one more thing cclynx has to support before it can compile itself.
 - Reuse the names the code already has (`tokenizer`, `ctx`, `*_get_one_token`); don't introduce a new term for an existing concept.
 - Don't add struct fields, caches or abstractions before something needs them.
-- Four spaces, `struct type * name`, a function's opening brace on its own line, a control statement's on the same line. Pointer parameters are checked with `assert(ctx != NULL)`.
-- File-local functions are `static` and declared at the top of the file.
 
 ## Language and diagnostics
 

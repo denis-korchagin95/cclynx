@@ -60,7 +60,7 @@ CClynx goes through three stages: **pre-alpha** (now) → **alpha** (multi-file 
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). In short:
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODESTYLE.md](CODESTYLE.md). In short:
 
 - commits are authored by humans only: commits that credit an AI assistant are not accepted;
 - only changes from the current stage of the roadmap are accepted, plus bug fixes;

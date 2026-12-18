@@ -125,7 +125,7 @@ MARKDOWNLINT=npx --yes markdownlint-cli2@0.24.2
 lint-md:
 	$(MARKDOWNLINT) $$(git ls-files '*.md')
 
-check: test-all lint-md
+check: lint-md test-all
 
 install: build
 	$(INSTALL) -d "$(DESTDIR)$(BINDIR)"
