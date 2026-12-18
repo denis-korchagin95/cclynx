@@ -31,7 +31,8 @@ You need:
   sudo make -C /tmp/jcunit install
   ```
 
-- for running examples: macOS on arm64 for `arm64-apple-darwin`, and Docker for `aarch64-linux-gnu` and `aarch64-none-elf` (`make test-examples` builds the image itself). On Linux, `gcc-aarch64-linux-gnu`, `binutils-aarch64-linux-gnu`, `qemu-user` and `qemu-system-arm` work without Docker.
+- for running examples: macOS on arm64 for `arm64-apple-darwin`, and Docker for `aarch64-linux-gnu` and `aarch64-none-elf` (`make test-examples` builds the image itself). On Linux, `gcc-aarch64-linux-gnu`, `binutils-aarch64-linux-gnu`, `qemu-user` and `qemu-system-arm` work without Docker;
+- Node.js for the markdown linter (`make lint-md` runs `markdownlint-cli2` through `npx`).
 
 ## Building and testing
 
@@ -60,6 +61,18 @@ make test-examples
 
 `make test-all` runs both. CI runs the tests and the examples for all three targets on every pull request.
 
+Markdown files are checked by `markdownlint-cli2` with the rules in `.markdownlint-cli2.jsonc`; tables must be aligned:
+
+```bash
+make lint-md
+```
+
+`make check` runs everything: `test-all` and `lint-md`.
+
+```bash
+make check
+```
+
 ## Project layout
 
 | Path                                     | What it is                                                         |
@@ -81,7 +94,7 @@ make test-examples
 
 A test is a jcunit case: an input, a command and the exact expected output.
 
-```
+```text
 @test("It should parse assignment through a pointer")
 @given("stdin")
 int main() {
@@ -155,7 +168,7 @@ Bump the version in the same change.
 
 - One logical change per commit, with a prefix and a short lowercase summary: `feat: support assignment through a pointer`, `fix: ...`, `refactor: ...`, `test: ...`, `chore: ...`.
 - The author of every commit is a human; no AI attribution lines (see [the main rule](#the-main-rule-human-authorship-only)).
-- Open pull requests against `master`. `make test` and `make test-examples` should pass locally before you push.
+- Open pull requests against `master`. `make check` should pass locally before you push.
 
 ## License
 

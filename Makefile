@@ -120,6 +120,13 @@ test-examples-docker: docker-image
 
 test-all: test test-examples
 
+MARKDOWNLINT=npx --yes markdownlint-cli2@0.24.2
+
+lint-md:
+	$(MARKDOWNLINT) $$(git ls-files '*.md')
+
+check: test-all lint-md
+
 install: build
 	$(INSTALL) -d "$(DESTDIR)$(BINDIR)"
 	$(INSTALL) -m 755 $(BIN)$(PROGRAM) "$(DESTDIR)$(BINDIR)/$(PROGRAM)"
@@ -130,7 +137,7 @@ uninstall:
 version:
 	@echo $(VERSION)
 
-.PHONY: all build build-testers testf test test-examples test-examples-docker docker-image test-all install uninstall version clean
+.PHONY: all build build-testers testf test test-examples test-examples-docker docker-image test-all lint-md check install uninstall version clean
 
 clean:
 	rm -rfv $(BIN)$(PROGRAM)
