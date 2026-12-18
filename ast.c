@@ -1,12 +1,11 @@
 #include <assert.h>
-#include <memory.h>
+#include <stdbool.h>
 #include <string.h>
 
 #include "ast.h"
 #include "identifier.h"
 #include "allocator.h"
 #include "type.h"
-#include "error.h"
 
 struct ast_node * ast_create_node(struct memory_blob_pool * pool, enum ast_node_kind kind, struct type * type)
 {

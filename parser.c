@@ -1,10 +1,11 @@
 #include <assert.h>
-#include <memory.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "cclynx.h"
+#include "ast.h"
 #include "parser.h"
 #include "warning.h"
 #include "binary_expression_parser.h"
@@ -13,6 +14,7 @@
 #include "identifier.h"
 #include "scope.h"
 #include "symbol.h"
+#include "source.h"
 #include "type.h"
 #include "error.h"
 

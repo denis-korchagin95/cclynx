@@ -1,5 +1,4 @@
 #include <assert.h>
-#include <memory.h>
 #include <string.h>
 
 #include "identifier.h"

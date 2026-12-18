@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "cclynx.h"
+#include "allocator.h"
 #include "error.h"
 #include "hashmap.h"
 

@@ -1,7 +1,6 @@
 #ifndef CCLYNX_SYMBOL_H
 #define CCLYNX_SYMBOL_H 1
 
-#include <stdint.h>
 #include "source.h"
 
 #define MAX_SYMBOL_FUNCTION_PARAMETER_COUNT (3)

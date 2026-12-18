@@ -1,8 +1,6 @@
 #ifndef CCLYNX_ERROR_H
 #define CCLYNX_ERROR_H 1
 
-#include <stdint.h>
-
 struct memory_blob_pool;
 
 struct error_item

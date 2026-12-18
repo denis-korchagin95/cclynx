@@ -3,7 +3,6 @@
 
 #include <stdbool.h>
 
-#include "ast.h"
 #include "error.h"
 #include "warning.h"
 
@@ -11,6 +10,11 @@
 
 struct memory_blob_pool;
 struct cclynx_flags;
+struct ast_node;
+struct token;
+struct type;
+struct scope;
+struct symbol;
 
 enum c_standard
 {

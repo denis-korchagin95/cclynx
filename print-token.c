@@ -5,6 +5,7 @@
 #include "print-token.h"
 
 #include "tokenizer.h"
+#include "source.h"
 #include "identifier.h"
 
 void print_token(const struct token * token, FILE * file)

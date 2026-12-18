@@ -2,10 +2,10 @@
 #include <stdio.h>
 #include <ctype.h>
 #include <string.h>
+#include <stdint.h>
 
 #include "tokenizer.h"
 #include "allocator.h"
-#include "hashmap.h"
 #include "identifier.h"
 #include "error.h"
 #include "source.h"

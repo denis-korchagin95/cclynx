@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,6 +8,7 @@
 
 #include "ast.h"
 #include "tokenizer.h"
+#include "source.h"
 #include "symbol.h"
 #include "identifier.h"
 #include "type.h"

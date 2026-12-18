@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <stddef.h>
 
 #include "scope.h"
 #include "allocator.h"
