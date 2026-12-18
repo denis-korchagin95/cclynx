@@ -115,3 +115,33 @@ _main:
     ret
 
 @endtest
+
+@test("It should generate arm64 code on returning a void expression with -fallow-return-void-expression")
+@given("stdin")
+void g(void) {
+    return;
+}
+
+void f(void) {
+    return g();
+}
+@whenRun("./bin/cclynx", args="--emit-asm -fallow-return-void-expression /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _g
+_g:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    ldp x29, x30, [sp], #16
+    ret
+.global _f
+_f:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    bl _g
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest

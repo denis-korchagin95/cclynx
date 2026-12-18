@@ -145,3 +145,25 @@ OP_LABEL ".L2"
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate IR code on returning a void expression with -fallow-return-void-expression")
+@given("stdin")
+void g(void) {
+    return;
+}
+
+void f(void) {
+    return g();
+}
+@whenRun("./bin/cclynx", args="--emit-ir -fallow-return-void-expression /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "g"
+OP_RETURN
+OP_FUNC_END
+
+OP_FUNC "f"
+OP_CALL "g"
+OP_RETURN
+OP_FUNC_END
+
+@endtest

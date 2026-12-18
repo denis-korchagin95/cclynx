@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "cclynx.h"
 #include "parser.h"
 #include "warning.h"
 #include "binary_expression_parser.h"
@@ -622,10 +623,12 @@ struct ast_node * parse_return_statement(struct parser_context * ctx, struct tok
         }
 
         if (is_void_function) {
-            snprintf(error_message, ERROR_MESSAGE_SIZE, "void function '%s' should not return a value",
-                ctx->current_function->identifier->name);
-            parser_report_error(ctx, keyword_token, error_message);
-            expression = NULL;
+            if (!ctx->flags->allow_return_void_expression || !type_is_same(expression->type, &type_void)) {
+                snprintf(error_message, ERROR_MESSAGE_SIZE, "void function '%s' should not return a value",
+                    ctx->current_function->identifier->name);
+                parser_report_error(ctx, keyword_token, error_message);
+                expression = NULL;
+            }
         } else if (
             ctx->current_function != NULL
             && parser_ensure_value(ctx, expression, expression_token)
@@ -1484,13 +1487,14 @@ void parser_putback_token(struct token * token, struct parser_context * ctx)
     ctx->token_buffer[ctx->token_buffer_pos++] = token;
 }
 
-void parser_init_context(struct parser_context * ctx, struct token * tokens, struct memory_blob_pool * pool, struct scope * file_scope, const char * source_filename)
+void parser_init_context(struct parser_context * ctx, struct token * tokens, struct memory_blob_pool * pool, struct scope * file_scope, const char * source_filename, const struct cclynx_flags * flags)
 {
     assert(ctx != NULL);
     assert(tokens != NULL);
     assert(pool != NULL);
     assert(file_scope != NULL);
     assert(source_filename != NULL);
+    assert(flags != NULL);
 
     memset(ctx, 0, sizeof(struct parser_context));
     ctx->pool = pool;
@@ -1501,6 +1505,7 @@ void parser_init_context(struct parser_context * ctx, struct token * tokens, str
     error_list_init(&ctx->errors, pool);
     ctx->has_error = false;
     ctx->standard = C_STANDARD_C17;
+    ctx->flags = flags;
 }
 
 struct ast_node * parse_function_parameter(struct parser_context * ctx)

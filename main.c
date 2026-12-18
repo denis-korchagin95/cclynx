@@ -33,9 +33,8 @@ const char * source_filename = NULL;
 enum output_stage output_stage = STAGE_ASM;
 struct warning_flags warning_flags;
 const struct target * target = NULL;
-bool is_char_signedness_given = false;
-bool is_char_default_signed = true;
 enum c_standard c_standard = C_STANDARD_C17;
+static struct cclynx_flags flags;
 
 static void parse_options(int argc, const char * argv[]);
 static void show_usage(const char * program_name, FILE * output);
@@ -44,10 +43,11 @@ static void show_usage(const char * program_name, FILE * output);
 int main(const int argc, const char * argv[])
 {
     warning_init_default(&warning_flags);
+    flags.is_char_default_signed = true;
     target = target_default();
     parse_options(argc, argv);
-    if (is_char_signedness_given) {
-        type_init_char(is_char_default_signed);
+    if (flags.is_char_signedness_given) {
+        type_init_char(flags.is_char_default_signed);
     } else {
         type_init_char(target->is_char_signed);
     }
@@ -95,7 +95,7 @@ int main(const int argc, const char * argv[])
     }
 
     struct parser_context parser_ctx;
-    parser_init_context(&parser_ctx, tokens, &ctx.pool, &ctx.global_scope, source_filename);
+    parser_init_context(&parser_ctx, tokens, &ctx.pool, &ctx.global_scope, source_filename, &flags);
     parser_ctx.warning_flags = warning_flags;
     parser_ctx.standard = c_standard;
 
@@ -230,14 +230,19 @@ void parse_options(const int argc, const char * argv[])
         }
 
         if (strcmp(arg, "-fsigned-char") == 0) {
-            is_char_signedness_given = true;
-            is_char_default_signed = true;
+            flags.is_char_signedness_given = true;
+            flags.is_char_default_signed = true;
             continue;
         }
 
         if (strcmp(arg, "-funsigned-char") == 0) {
-            is_char_signedness_given = true;
-            is_char_default_signed = false;
+            flags.is_char_signedness_given = true;
+            flags.is_char_default_signed = false;
+            continue;
+        }
+
+        if (strcmp(arg, "-fallow-return-void-expression") == 0) {
+            flags.allow_return_void_expression = true;
             continue;
         }
 
@@ -292,6 +297,7 @@ void show_usage(const char * program_name, FILE * output)
     fprintf(output, "\t--target=<triple>\n\t    Generate code for the target: %s (default: %s).\n\n", target_supported_triples(), target_default()->triple);
     fprintf(output, "\t-fsigned-char\n\t    Treat plain 'char' as signed (default on arm64-apple-darwin).\n\n");
     fprintf(output, "\t-funsigned-char\n\t    Treat plain 'char' as unsigned (default on aarch64-linux-gnu and aarch64-none-elf).\n\n");
+    fprintf(output, "\t-fallow-return-void-expression\n\t    Accept 'return f();' in a void function when f returns void (gcc/clang compatibility).\n\n");
     fprintf(output, "\t-std=<standard>\n\t    Language standard: c17 (default).\n\n");
     fprintf(output, "\t-Oas-is\n\t    Translate the program as written, without optimizations (default).\n\n");
 }

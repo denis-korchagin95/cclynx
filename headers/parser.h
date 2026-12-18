@@ -10,6 +10,7 @@
 #define MAX_TOKEN_BUFFER_SIZE (4)
 
 struct memory_blob_pool;
+struct cclynx_flags;
 
 enum c_standard
 {
@@ -31,9 +32,10 @@ struct parser_context
     bool has_error;
     struct warning_flags warning_flags;
     enum c_standard standard;
+    const struct cclynx_flags * flags;
 };
 
-void parser_init_context(struct parser_context * ctx, struct token * tokens, struct memory_blob_pool * pool, struct scope * file_scope, const char * source_filename);
+void parser_init_context(struct parser_context * ctx, struct token * tokens, struct memory_blob_pool * pool, struct scope * file_scope, const char * source_filename, const struct cclynx_flags * flags);
 struct ast_node * parser_parse(struct parser_context * ctx);
 
 struct token * parser_get_token(struct parser_context * ctx);

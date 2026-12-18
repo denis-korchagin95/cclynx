@@ -1,9 +1,17 @@
 #ifndef CCLYNX_H
 #define CCLYNX_H 1
 
+#include <stdbool.h>
+
 #include "allocator.h"
 #include "hashmap.h"
 #include "scope.h"
+
+struct cclynx_flags {
+    bool is_char_signedness_given;
+    bool is_char_default_signed;
+    bool allow_return_void_expression;
+};
 
 struct cclynx_context {
     struct memory_blob_pool pool;
