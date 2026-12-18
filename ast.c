@@ -132,3 +132,15 @@ bool ast_is_empty_compound_statement(const struct ast_node * node)
         && node->kind == AST_NODE_KIND_COMPOUND_STATEMENT
         && node->content.list == NULL;
 }
+
+bool ast_is_lvalue(const struct ast_node * node)
+{
+    assert(node != NULL);
+
+    if (node->kind == AST_NODE_KIND_VARIABLE_EXPRESSION) {
+        return true;
+    }
+
+    return node->kind == AST_NODE_KIND_UNARY_EXPRESSION
+        && node->content.unary_expression.operation == UNARY_OPERATION_DEREFERENCE;
+}

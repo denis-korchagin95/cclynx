@@ -158,5 +158,6 @@ bool ast_is_function_returns_zero_at_end(const struct identifier * name, const s
 bool ast_is_never_negative(const struct ast_node * node);
 bool ast_evaluate_integer_constant(const struct ast_node * node, long long int * value);
 bool ast_is_empty_compound_statement(const struct ast_node * node);
+bool ast_is_lvalue(const struct ast_node * node);
 
 #endif /* CCLYNX_AST_H */

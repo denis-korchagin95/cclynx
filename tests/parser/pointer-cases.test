@@ -538,7 +538,7 @@ int main() {
 
 @endtest
 
-@test("It should raise an error on assignment through a pointer")
+@test("It should parse assignment through a pointer")
 @given("stdin")
 int main() {
     int x;
@@ -547,9 +547,230 @@ int main() {
     *p = 1;
     return x;
 }
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'x'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'int'
+        ├── VariableDeclaration: 'p'
+        │   └── Type
+        │       ├── category: 'pointer'
+        │       └── descriptor: 'int *'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'p'
+        │       │   └── Type
+        │       │       ├── category: 'pointer'
+        │       │       └── descriptor: 'int *'
+        │       └── UnaryExpression
+        │           ├── Operation: '&'
+        │           ├── Type
+        │           │   ├── category: 'pointer'
+        │           │   └── descriptor: 'int *'
+        │           └── Operand
+        │               └── VariableExpression: 'x'
+        │                   └── Type
+        │                       ├── category: 'basic'
+        │                       └── descriptor: 'int'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── UnaryExpression
+        │       │   ├── Operation: '*'
+        │       │   ├── Type
+        │       │   │   ├── category: 'basic'
+        │       │   │   └── descriptor: 'int'
+        │       │   └── Operand
+        │       │       └── VariableExpression: 'p'
+        │       │           └── Type
+        │       │               ├── category: 'pointer'
+        │       │               └── descriptor: 'int *'
+        │       └── IntegerConstant: '1'
+        │           └── Type
+        │               ├── category: 'basic'
+        │               └── descriptor: 'int'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── VariableExpression: 'x'
+                └── Type
+                    ├── category: 'basic'
+                    └── descriptor: 'int'
+
+@endtest
+
+@test("It should parse the address of a dereference")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    int *q;
+    p = &x;
+    q = &*p;
+    return *q;
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stdout")
+TranslationUnit: 'stdin'
+└── FunctionDefinition: 'main' <unspecified-parameters>
+    ├── ReturnType
+    │   ├── category: 'basic'
+    │   └── descriptor: 'int'
+    └── CompoundStatement
+        ├── VariableDeclaration: 'x'
+        │   └── Type
+        │       ├── category: 'basic'
+        │       └── descriptor: 'int'
+        ├── VariableDeclaration: 'p'
+        │   └── Type
+        │       ├── category: 'pointer'
+        │       └── descriptor: 'int *'
+        ├── VariableDeclaration: 'q'
+        │   └── Type
+        │       ├── category: 'pointer'
+        │       └── descriptor: 'int *'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'p'
+        │       │   └── Type
+        │       │       ├── category: 'pointer'
+        │       │       └── descriptor: 'int *'
+        │       └── UnaryExpression
+        │           ├── Operation: '&'
+        │           ├── Type
+        │           │   ├── category: 'pointer'
+        │           │   └── descriptor: 'int *'
+        │           └── Operand
+        │               └── VariableExpression: 'x'
+        │                   └── Type
+        │                       ├── category: 'basic'
+        │                       └── descriptor: 'int'
+        ├── ExpressionStatement
+        │   └── AssignmentExpression: '='
+        │       ├── VariableExpression: 'q'
+        │       │   └── Type
+        │       │       ├── category: 'pointer'
+        │       │       └── descriptor: 'int *'
+        │       └── UnaryExpression
+        │           ├── Operation: '&'
+        │           ├── Type
+        │           │   ├── category: 'pointer'
+        │           │   └── descriptor: 'int *'
+        │           └── Operand
+        │               └── UnaryExpression
+        │                   ├── Operation: '*'
+        │                   ├── Type
+        │                   │   ├── category: 'basic'
+        │                   │   └── descriptor: 'int'
+        │                   └── Operand
+        │                       └── VariableExpression: 'p'
+        │                           └── Type
+        │                               ├── category: 'pointer'
+        │                               └── descriptor: 'int *'
+        └── JumpStatement
+            ├── Operation: 'return'
+            └── UnaryExpression
+                ├── Operation: '*'
+                ├── Type
+                │   ├── category: 'basic'
+                │   └── descriptor: 'int'
+                └── Operand
+                    └── VariableExpression: 'q'
+                        └── Type
+                            ├── category: 'pointer'
+                            └── descriptor: 'int *'
+
+@endtest
+
+@test("It should raise an error on assigning to a constant")
+@given("stdin")
+int main() {
+    1 = 2;
+    return 0;
+}
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stderr")
-{{any}}:5:8: ERROR: assignment through a pointer is not supported yet
+{{any}}:2:7: ERROR: expression is not assignable
+
+@endtest
+
+@test("It should raise an error on assigning to an expression")
+@given("stdin")
+int main() {
+    int x;
+    x = 1;
+    x + 1 = 2;
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:4:11: ERROR: expression is not assignable
+
+@endtest
+
+@test("It should raise an error on assigning to a call")
+@given("stdin")
+int one(void) {
+    return 1;
+}
+
+int main() {
+    one() = 2;
+    return 0;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:6:11: ERROR: expression is not assignable
+
+@endtest
+
+@test("It should raise an error on assigning to a cast")
+@given("stdin")
+int main() {
+    int x;
+    (int) x = 1;
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:3:13: ERROR: expression is not assignable
+
+@endtest
+
+@test("It should raise an error on assigning a pointer through an 'int *'")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    p = &x;
+    *p = p;
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:5:8: ERROR: assigning to 'int' from incompatible type 'int *'
+
+@endtest
+
+@test("It should raise an error on assigning an incompatible pointer through a pointer to pointer")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    int **pp;
+    p = &x;
+    pp = &p;
+    *pp = pp;
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:7:9: ERROR: assigning to 'int *' from incompatible type 'int **'
 
 @endtest
 

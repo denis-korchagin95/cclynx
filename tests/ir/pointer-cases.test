@@ -163,3 +163,131 @@ OP_RETURN t5
 OP_FUNC_END
 
 @endtest
+
+@test("It should generate IR for writing through a pointer")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    p = &x;
+    *p = 10;
+    *p = *p + 1;
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_ADDRESS_OF x, t0
+OP_STORE p, t0
+OP_LOAD p, t1
+OP_CONST 10, t2
+OP_STORE_INDIRECT t1, t2
+OP_LOAD p, t3
+OP_LOAD p, t4
+OP_LOAD_INDIRECT t4, t5
+OP_CONST 1, t6
+OP_ADD t5, t6, t7
+OP_STORE_INDIRECT t3, t7
+OP_LOAD x, t8
+OP_RETURN t8
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR for writing through a pointer to pointer")
+@given("stdin")
+int main() {
+    int x;
+    int y;
+    int *p;
+    int **pp;
+    x = 1;
+    y = 2;
+    p = &x;
+    pp = &p;
+    *pp = &y;
+    **pp = 5;
+    return y;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_CONST 1, t0
+OP_STORE x, t0
+OP_CONST 2, t1
+OP_STORE y, t1
+OP_ADDRESS_OF x, t2
+OP_STORE p, t2
+OP_ADDRESS_OF p, t3
+OP_STORE pp, t3
+OP_LOAD pp, t4
+OP_ADDRESS_OF y, t5
+OP_STORE_INDIRECT t4, t5
+OP_LOAD pp, t6
+OP_LOAD_INDIRECT t6, t7
+OP_CONST 5, t8
+OP_STORE_INDIRECT t7, t8
+OP_LOAD y, t9
+OP_RETURN t9
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR for writing a call result through a pointer")
+@given("stdin")
+int seven(void) {
+    return 7;
+}
+
+int main() {
+    int x;
+    int *p;
+    p = &x;
+    *p = seven();
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "seven"
+OP_CONST 7, t0
+OP_RETURN t0
+OP_FUNC_END
+
+OP_FUNC "main"
+OP_ADDRESS_OF x, t0
+OP_STORE p, t0
+OP_LOAD p, t1
+OP_CALL "seven", t2
+OP_STORE_INDIRECT t1, t2
+OP_LOAD x, t3
+OP_RETURN t3
+OP_FUNC_END
+
+@endtest
+
+@test("It should generate IR for writing through the address of a dereference")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    int *q;
+    p = &x;
+    q = &*p;
+    *q = 3;
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
+@expectOutput("stdout")
+OP_FUNC "main"
+OP_ADDRESS_OF x, t0
+OP_STORE p, t0
+OP_LOAD p, t1
+OP_STORE q, t1
+OP_LOAD q, t2
+OP_CONST 3, t3
+OP_STORE_INDIRECT t2, t3
+OP_LOAD x, t4
+OP_RETURN t4
+OP_FUNC_END
+
+@endtest

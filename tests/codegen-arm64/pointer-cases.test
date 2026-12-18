@@ -348,3 +348,228 @@ _main:
     ret
 
 @endtest
+
+@test("It should generate arm64 code for writing through a pointer")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    p = &x;
+    *p = 10;
+    *p = *p + 1;
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    add x9, sp, #8
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    mov w10, #10
+    str w10, [x9]
+    ldr x9, [sp, #0]
+    ldr x10, [sp, #0]
+    ldr w11, [x10]
+    mov w10, #1
+    add w12, w11, w10
+    str w12, [x9]
+    ldr w9, [sp, #8]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should generate arm64 code for writing through a pointer to pointer")
+@given("stdin")
+int main() {
+    int x;
+    int y;
+    int *p;
+    int **pp;
+    x = 1;
+    y = 2;
+    p = &x;
+    pp = &p;
+    *pp = &y;
+    **pp = 5;
+    return y;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #32
+    mov w9, #1
+    str w9, [sp, #0]
+    mov w9, #2
+    str w9, [sp, #4]
+    add x9, sp, #0
+    str x9, [sp, #8]
+    add x9, sp, #8
+    str x9, [sp, #16]
+    ldr x9, [sp, #16]
+    add x10, sp, #4
+    str x10, [x9]
+    ldr x9, [sp, #16]
+    ldr x10, [x9]
+    mov w9, #5
+    str w9, [x10]
+    ldr w9, [sp, #4]
+    mov w0, w9
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should keep the address across a call when writing its result through a pointer")
+@given("stdin")
+int seven(void) {
+    return 7;
+}
+
+int main() {
+    int x;
+    int *p;
+    p = &x;
+    *p = seven();
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _seven
+_seven:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    mov w9, #7
+    mov w0, w9
+    ldp x29, x30, [sp], #16
+    ret
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #16
+    add x9, sp, #8
+    str x9, [sp, #0]
+    ldr x9, [sp, #0]
+    sub sp, sp, #16
+    str x9, [sp, #0]
+    bl _seven
+    ldr x9, [sp, #0]
+    add sp, sp, #16
+    mov w10, w0
+    str w10, [x9]
+    ldr w9, [sp, #8]
+    mov w0, w9
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest
+
+@test("It should spill the address when writing a deep expression through a pointer")
+@given("stdin")
+int main() {
+    int x;
+    int *p;
+    x = 1;
+    p = &x;
+    *p = x + (x + 1 + (x + 2 + (x + 3 + (x + 4 + (x + 5 + (x + 6 + (x + 7 + (x + 8 + (x + 9 + (x - 1))))))))));
+    return x;
+}
+@whenRun("./bin/cclynx", args="--emit-asm /dev/stdin")
+@expectOutput("stdout")
+.text
+.align 2
+
+.global _main
+_main:
+    stp x29, x30, [sp, -16]!
+    mov x29, sp
+    sub sp, sp, #80
+    mov w9, #1
+    str w9, [sp, #0]
+    add x9, sp, #0
+    str x9, [sp, #8]
+    ldr x9, [sp, #8]
+    ldr w10, [sp, #0]
+    ldr w11, [sp, #0]
+    mov w12, #1
+    add w13, w11, w12
+    ldr w11, [sp, #0]
+    mov w12, #2
+    add w14, w11, w12
+    ldr w11, [sp, #0]
+    mov w12, #3
+    add w15, w11, w12
+    ldr w11, [sp, #0]
+    mov w12, #4
+    str x9, [sp, #16]
+    add w9, w11, w12
+    ldr w11, [sp, #0]
+    mov w12, #5
+    str w10, [sp, #24]
+    add w10, w11, w12
+    ldr w11, [sp, #0]
+    mov w12, #6
+    str w13, [sp, #32]
+    add w13, w11, w12
+    ldr w11, [sp, #0]
+    mov w12, #7
+    str w14, [sp, #40]
+    add w14, w11, w12
+    ldr w11, [sp, #0]
+    mov w12, #8
+    str w15, [sp, #48]
+    add w15, w11, w12
+    ldr w11, [sp, #0]
+    mov w12, #9
+    str w9, [sp, #56]
+    add w9, w11, w12
+    ldr w11, [sp, #0]
+    mov w12, #1
+    str w10, [sp, #64]
+    sub w10, w11, w12
+    add w11, w9, w10
+    add w9, w15, w11
+    add w10, w14, w9
+    add w9, w13, w10
+    ldr w10, [sp, #64]
+    add w11, w10, w9
+    ldr w9, [sp, #56]
+    add w10, w9, w11
+    ldr w9, [sp, #48]
+    add w11, w9, w10
+    ldr w9, [sp, #40]
+    add w10, w9, w11
+    ldr w9, [sp, #32]
+    add w11, w9, w10
+    ldr w9, [sp, #24]
+    add w10, w9, w11
+    ldr x9, [sp, #16]
+    str w10, [x9]
+    ldr w9, [sp, #0]
+    mov w0, w9
+    add sp, sp, #80
+    ldp x29, x30, [sp], #16
+    ret
+
+@endtest

@@ -982,25 +982,16 @@ struct ast_node * parse_assignment_expression(struct parser_context * ctx)
 
     struct ast_node * lhs = parse_binary_expression(ctx, BINARY_EXPRESSION_PRECEDENCE_LOWEST);
 
-    if (
-        lhs != NULL
-        && lhs->kind == AST_NODE_KIND_UNARY_EXPRESSION
-        && lhs->content.unary_expression.operation == UNARY_OPERATION_DEREFERENCE
-        && token_is_punctuator(parser_peek_token(ctx), '=')
-    ) {
-        parser_report_error(ctx, parser_peek_token(ctx), "assignment through a pointer is not supported yet");
-        return NULL;
-    }
-
-    if (lhs == NULL || lhs->kind != AST_NODE_KIND_VARIABLE_EXPRESSION) {
-        return lhs;
-    }
-
-    if (!token_is_punctuator(parser_peek_token(ctx), '=')) {
+    if (lhs == NULL || !token_is_punctuator(parser_peek_token(ctx), '=')) {
         return lhs;
     }
 
     struct token * current_token = parser_get_token(ctx);
+
+    if (!ast_is_lvalue(lhs)) {
+        parser_report_error(ctx, current_token, "expression is not assignable");
+        return NULL;
+    }
 
     struct token * initializer_token = parser_peek_token(ctx);
     struct ast_node * initializer = parse_binary_expression(ctx, BINARY_EXPRESSION_PRECEDENCE_LOWEST);
@@ -1342,7 +1333,7 @@ struct ast_node * parse_unary_expression(struct parser_context * ctx)
             return NULL;
         }
 
-        if (operand->kind != AST_NODE_KIND_VARIABLE_EXPRESSION) {
+        if (!ast_is_lvalue(operand)) {
             snprintf(error_message, ERROR_MESSAGE_SIZE, "cannot take the address of an rvalue of type '%s'", type_stringify(operand->type));
             parser_report_error(ctx, operand_token, error_message);
             return NULL;

@@ -510,6 +510,7 @@ static const struct arm64_opcode_info arm64_opcodes[OP_COUNT] = {
     { NULL,   NULL   },
     { NULL,   NULL   },
     { NULL,   NULL   },
+    { NULL,   NULL   },
 };
 
 static const char * arm64_opcode_name(enum opcode code, const struct type * type)
@@ -907,6 +908,15 @@ void codegen_arm64_generate(struct codegen_context * ctx, struct ir_program * pr
                     fprintf(file, "    %s %s, [%s]\n", load_mnemonic(result_type), result_reg->name, address_reg->name);
                     free_reg(address_reg);
                     push_reg(ctx, result_reg);
+                }
+                break;
+            case OP_STORE_INDIRECT:
+                {
+                    struct codegen_reg * value_reg = pop_reg(ctx);
+                    struct codegen_reg * address_reg = pop_reg(ctx);
+                    fprintf(file, "    %s %s, [%s]\n", store_mnemonic(instruction->op1->type->base), value_reg->name, address_reg->name);
+                    free_reg(value_reg);
+                    free_reg(address_reg);
                 }
                 break;
             default:

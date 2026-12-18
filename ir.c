@@ -19,45 +19,47 @@ static void ir_generate_condition(struct ir_context * ctx, struct ir_function * 
 static size_t ir_allocate_local_variable(struct ir_context * ctx, const struct type * type);
 static void ir_generate_logical_expression(struct ir_context * ctx, struct ir_function * function, const struct ast_node * node, enum opcode code);
 static struct ir_operand * ir_variable_operand(struct ir_context * ctx, struct symbol * symbol);
+static struct ir_operand * ir_generate_lvalue(struct ir_context * ctx, struct ir_function * function, const struct ast_node * node);
 
 static const struct ir_opcode_info ir_opcodes[OP_COUNT] = {
-    { "OP_NOP",           0,                              0, 0, 0 },
-    { "OP_CONST",         IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 1, 1 },
-    { "OP_FUNC",          IR_PRINT_RESULT,                0, 0, 0 },
-    { "OP_FUNC_END",      0,                              0, 0, 0 },
-    { "OP_LOAD",          IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 1, 1 },
-    { "OP_STORE",         IR_PRINT_OP1 | IR_PRINT_OP2,    1, 0, 0 },
-    { "OP_RETURN",        IR_PRINT_OP1,                   0, 0, 0 },
-    { "OP_LT",            IR_PRINT_ALL,                   2, 1, 1 },
-    { "OP_GT",            IR_PRINT_ALL,                   2, 1, 1 },
-    { "OP_LTE",           IR_PRINT_ALL,                   2, 1, 1 },
-    { "OP_GTE",           IR_PRINT_ALL,                   2, 1, 1 },
-    { "OP_EQ",            IR_PRINT_ALL,                   2, 1, 1 },
-    { "OP_NE",            IR_PRINT_ALL,                   2, 1, 1 },
-    { "OP_JUMP",          IR_PRINT_OP1,                   0, 0, 0 },
-    { "OP_JUMP_IF_FALSE", IR_PRINT_OP1 | IR_PRINT_OP2,    1, 0, 0 },
-    { "OP_JUMP_IF_LT",    IR_PRINT_ALL,                   2, 0, 0 },
-    { "OP_JUMP_IF_GT",    IR_PRINT_ALL,                   2, 0, 0 },
-    { "OP_JUMP_IF_LTE",   IR_PRINT_ALL,                   2, 0, 0 },
-    { "OP_JUMP_IF_GTE",   IR_PRINT_ALL,                   2, 0, 0 },
-    { "OP_JUMP_IF_NE",    IR_PRINT_ALL,                   2, 0, 0 },
-    { "OP_JUMP_IF_EQ",    IR_PRINT_ALL,                   2, 0, 0 },
-    { "OP_LABEL",         IR_PRINT_OP1,                   0, 0, 0 },
-    { "OP_ADD",           IR_PRINT_ALL,                   2, 1, 1 },
-    { "OP_MUL",           IR_PRINT_ALL,                   2, 1, 1 },
-    { "OP_DIV",           IR_PRINT_ALL,                   2, 1, 1 },
-    { "OP_MOD",           IR_PRINT_ALL,                   2, 2, 1 },
-    { "OP_SUB",           IR_PRINT_ALL,                   2, 1, 1 },
-    { "OP_NEG",           IR_PRINT_OP1 | IR_PRINT_RESULT, 1, 1, 1 },
-    { "OP_LOGICAL_NOT",   IR_PRINT_OP1 | IR_PRINT_RESULT, 1, 1, 1 },
-    { "OP_LOGICAL_AND",   IR_PRINT_ALL,                   0, 0, 0 },
-    { "OP_LOGICAL_OR",    IR_PRINT_ALL,                   0, 0, 0 },
-    { "OP_CAST",          IR_PRINT_OP1 | IR_PRINT_RESULT, 1, 0, 1 },
-    { "OP_CALL",          IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 0, 0 },
-    { "OP_ARG",           IR_PRINT_OP1 | IR_PRINT_OP2,    0, 0, 0 },
-    { "OP_STORE_PARAM",   IR_PRINT_OP1 | IR_PRINT_OP2,    0, 0, 0 },
-    { "OP_ADDRESS_OF",    IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 1, 1 },
-    { "OP_LOAD_INDIRECT", IR_PRINT_OP1 | IR_PRINT_RESULT, 1, 1, 1 },
+    { "OP_NOP",            0,                              0, 0, 0 },
+    { "OP_CONST",          IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 1, 1 },
+    { "OP_FUNC",           IR_PRINT_RESULT,                0, 0, 0 },
+    { "OP_FUNC_END",       0,                              0, 0, 0 },
+    { "OP_LOAD",           IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 1, 1 },
+    { "OP_STORE",          IR_PRINT_OP1 | IR_PRINT_OP2,    1, 0, 0 },
+    { "OP_RETURN",         IR_PRINT_OP1,                   0, 0, 0 },
+    { "OP_LT",             IR_PRINT_ALL,                   2, 1, 1 },
+    { "OP_GT",             IR_PRINT_ALL,                   2, 1, 1 },
+    { "OP_LTE",            IR_PRINT_ALL,                   2, 1, 1 },
+    { "OP_GTE",            IR_PRINT_ALL,                   2, 1, 1 },
+    { "OP_EQ",             IR_PRINT_ALL,                   2, 1, 1 },
+    { "OP_NE",             IR_PRINT_ALL,                   2, 1, 1 },
+    { "OP_JUMP",           IR_PRINT_OP1,                   0, 0, 0 },
+    { "OP_JUMP_IF_FALSE",  IR_PRINT_OP1 | IR_PRINT_OP2,    1, 0, 0 },
+    { "OP_JUMP_IF_LT",     IR_PRINT_ALL,                   2, 0, 0 },
+    { "OP_JUMP_IF_GT",     IR_PRINT_ALL,                   2, 0, 0 },
+    { "OP_JUMP_IF_LTE",    IR_PRINT_ALL,                   2, 0, 0 },
+    { "OP_JUMP_IF_GTE",    IR_PRINT_ALL,                   2, 0, 0 },
+    { "OP_JUMP_IF_NE",     IR_PRINT_ALL,                   2, 0, 0 },
+    { "OP_JUMP_IF_EQ",     IR_PRINT_ALL,                   2, 0, 0 },
+    { "OP_LABEL",          IR_PRINT_OP1,                   0, 0, 0 },
+    { "OP_ADD",            IR_PRINT_ALL,                   2, 1, 1 },
+    { "OP_MUL",            IR_PRINT_ALL,                   2, 1, 1 },
+    { "OP_DIV",            IR_PRINT_ALL,                   2, 1, 1 },
+    { "OP_MOD",            IR_PRINT_ALL,                   2, 2, 1 },
+    { "OP_SUB",            IR_PRINT_ALL,                   2, 1, 1 },
+    { "OP_NEG",            IR_PRINT_OP1 | IR_PRINT_RESULT, 1, 1, 1 },
+    { "OP_LOGICAL_NOT",    IR_PRINT_OP1 | IR_PRINT_RESULT, 1, 1, 1 },
+    { "OP_LOGICAL_AND",    IR_PRINT_ALL,                   0, 0, 0 },
+    { "OP_LOGICAL_OR",     IR_PRINT_ALL,                   0, 0, 0 },
+    { "OP_CAST",           IR_PRINT_OP1 | IR_PRINT_RESULT, 1, 0, 1 },
+    { "OP_CALL",           IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 0, 0 },
+    { "OP_ARG",            IR_PRINT_OP1 | IR_PRINT_OP2,    0, 0, 0 },
+    { "OP_STORE_PARAM",    IR_PRINT_OP1 | IR_PRINT_OP2,    0, 0, 0 },
+    { "OP_ADDRESS_OF",     IR_PRINT_OP1 | IR_PRINT_RESULT, 0, 1, 1 },
+    { "OP_LOAD_INDIRECT",  IR_PRINT_OP1 | IR_PRINT_RESULT, 1, 1, 1 },
+    { "OP_STORE_INDIRECT", IR_PRINT_OP1 | IR_PRINT_OP2,    2, 0, 0 },
 };
 
 const struct ir_opcode_info * ir_opcode_info(enum opcode code)
@@ -315,12 +317,6 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
             {
                 struct ir_operand * variable = ir_variable_operand(ctx, node->content.symbol);
 
-                ctx->last_variable = variable;
-
-                if (ctx->is_assign) {
-                    return;
-                }
-
                 struct ir_instruction * instruction = ir_create_instruction(ctx, OP_LOAD);
 
                 instruction->op1 = variable;
@@ -370,23 +366,17 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
             break;
         case AST_NODE_KIND_ASSIGNMENT_EXPRESSION:
             {
-                struct ir_instruction * instruction = ir_create_instruction(ctx, OP_NOP);
-
-                switch (node->content.assignment.type) {
-                    case ASSIGNMENT_REGULAR:
-                        instruction->code = OP_STORE;
-                        break;
-                    default:
-                        cclynx_fatal_error("FATAL ERROR: unknown assignment\n");
+                if (node->content.assignment.type != ASSIGNMENT_REGULAR) {
+                    cclynx_fatal_error("FATAL ERROR: unknown assignment\n");
                 }
 
-                ctx->is_assign = 1;
+                struct ir_instruction * instruction = ir_create_instruction(ctx, OP_STORE);
 
-                do_generate_ir(ctx, function, node->content.assignment.lhs);
+                instruction->op1 = ir_generate_lvalue(ctx, function, node->content.assignment.lhs);
 
-                ctx->is_assign = 0;
-
-                instruction->op1 = ctx->last_variable;
+                if (instruction->op1->kind == OPERAND_KIND_TEMPORARY) {
+                    instruction->code = OP_STORE_INDIRECT;
+                }
 
                 do_generate_ir(ctx, function, node->content.assignment.initializer);
                 instruction->op2 = ir_last_instruction(function)->result;
@@ -465,11 +455,14 @@ void do_generate_ir(struct ir_context * ctx, struct ir_function * function, cons
             }
 
             if (node->content.unary_expression.operation == UNARY_OPERATION_ADDRESS_OF) {
-                const struct ast_node * operand = node->content.unary_expression.operand;
-                assert(operand->kind == AST_NODE_KIND_VARIABLE_EXPRESSION);
+                struct ir_operand * lvalue = ir_generate_lvalue(ctx, function, node->content.unary_expression.operand);
+
+                if (lvalue->kind == OPERAND_KIND_TEMPORARY) {
+                    break;
+                }
 
                 struct ir_instruction * instruction = ir_create_instruction(ctx, OP_ADDRESS_OF);
-                instruction->op1 = ir_variable_operand(ctx, operand->content.symbol);
+                instruction->op1 = lvalue;
                 instruction->result = new_temporary_operand(ctx, function);
                 instruction->result->type = node->type;
 
@@ -825,6 +818,24 @@ static struct ir_operand * ir_variable_operand(struct ir_context * ctx, struct s
     symbol->ir_operand = variable;
 
     return variable;
+}
+
+static struct ir_operand * ir_generate_lvalue(struct ir_context * ctx, struct ir_function * function, const struct ast_node * node)
+{
+    assert(ctx != NULL);
+    assert(function != NULL);
+    assert(node != NULL);
+
+    if (node->kind == AST_NODE_KIND_VARIABLE_EXPRESSION) {
+        return ir_variable_operand(ctx, node->content.symbol);
+    }
+
+    assert(node->kind == AST_NODE_KIND_UNARY_EXPRESSION);
+    assert(node->content.unary_expression.operation == UNARY_OPERATION_DEREFERENCE);
+
+    do_generate_ir(ctx, function, node->content.unary_expression.operand);
+
+    return ir_last_instruction(function)->result;
 }
 
 static size_t ir_allocate_local_variable(struct ir_context * ctx, const struct type * type)

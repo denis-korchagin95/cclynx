@@ -78,6 +78,7 @@ enum opcode
     OP_STORE_PARAM,
     OP_ADDRESS_OF,
     OP_LOAD_INDIRECT,
+    OP_STORE_INDIRECT,
     OP_COUNT,
 };
 
@@ -124,8 +125,6 @@ struct ir_context
 {
     struct memory_blob_pool * pool;
     unsigned long long int label_id;
-    struct ir_operand * last_variable;
-    unsigned int is_assign;
     struct ir_instruction * current_func;
     struct ir_operand * current_loop_start_label;
     struct ir_operand * current_loop_end_label;

@@ -649,7 +649,7 @@ int main(void)
 }
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stderr")
-{{any}}:4:8: ERROR: expected ';' but got '='
+{{any}}:4:8: ERROR: expression is not assignable
 
 @endtest
 
