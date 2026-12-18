@@ -15,7 +15,7 @@ CClynx will compile its own sources, so they stay in the subset of C it is going
 
 ## Layout
 
-- Four spaces for indentation, no tabs, no trailing whitespace.
+- Four spaces for indentation, no tabs, no trailing whitespace. Every file ends with a newline.
 - No line length limit. A long condition is split one operand per line, with the operator at the start of the line:
 
   ```c

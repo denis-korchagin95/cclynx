@@ -125,7 +125,10 @@ MARKDOWNLINT=npx --yes markdownlint-cli2@0.24.2
 lint-md:
 	$(MARKDOWNLINT) $$(git ls-files '*.md')
 
-check: lint-md test-all
+lint-newline:
+	./scripts/check-final-newline.sh
+
+check: lint-md lint-newline test-all
 
 install: build
 	$(INSTALL) -d "$(DESTDIR)$(BINDIR)"
@@ -137,7 +140,7 @@ uninstall:
 version:
 	@echo $(VERSION)
 
-.PHONY: all build build-testers testf test test-examples test-examples-docker docker-image test-all lint-md check install uninstall version clean
+.PHONY: all build build-testers testf test test-examples test-examples-docker docker-image test-all lint-md lint-newline check install uninstall version clean
 
 clean:
 	rm -rfv $(BIN)$(PROGRAM)

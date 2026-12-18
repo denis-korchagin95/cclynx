@@ -67,7 +67,9 @@ Markdown files are checked by `markdownlint-cli2` with the rules in `.markdownli
 make lint-md
 ```
 
-`make check` runs everything: `lint-md` and `test-all`.
+Every text file must end with a newline; `make lint-newline` checks the files tracked by git.
+
+`make check` runs everything: `lint-md`, `lint-newline` and `test-all`.
 
 ```bash
 make check
