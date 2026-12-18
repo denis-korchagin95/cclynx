@@ -16,7 +16,7 @@ Every stage compiles at `-Oas-is`, the plain translation without optimizations.
 The language needed for multi-file C programs:
 
 1. Pointers and addresses: casts between pointers and integers, pointer parameters and return values, null pointers and comparisons, pointer arithmetic, string literals.
-2. Arrays, global variables, several translation units with prototypes and `extern`, `static`.
+2. Arrays, global variables, output files and building executables (`-o`, `--emit-obj`, `--linker`), several translation units with prototypes and `extern`, `static`.
 3. `struct`, `sizeof` and function pointers.
 4. Bitwise operations, hexadecimal literals, unsigned semantics, constant expressions.
 5. `#include` and `#define`, up to 8 parameters, a demo that uses everything above.
