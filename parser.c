@@ -855,7 +855,13 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
     struct symbol * saved_function = ctx->current_function;
     ctx->current_function = function_symbol;
 
+    bool had_error = ctx->has_error;
+    ctx->has_error = false;
+
     struct ast_node * compound_statement = parse_compound_statement(ctx);
+
+    bool body_has_error = ctx->has_error;
+    ctx->has_error = had_error || body_has_error;
 
     ctx->current_function = saved_function;
 
@@ -864,17 +870,18 @@ struct ast_node * parse_function_definition(struct parser_context * ctx)
         ctx->current_scope = scope_pop(ctx->current_scope);
     }
 
-    if (compound_statement != NULL && ast_is_empty_compound_statement(compound_statement)) {
-        snprintf(error_message, ERROR_MESSAGE_SIZE, "function '%s' has empty body", identifier->name);
-        parser_report_warning(ctx, WARNING_EMPTY_FUNCTION_BODY, name_token, error_message);
-    } else if (
-        !type_is_same(type, &type_void)
-        && !ast_is_function_returns_zero_at_end(identifier, type)
-        && compound_statement != NULL
-        && !ast_statement_always_returns(compound_statement)
-    ) {
-        snprintf(error_message, ERROR_MESSAGE_SIZE, "function '%s' missing return statement", identifier->name);
-        parser_report_warning(ctx, WARNING_MISSING_RETURN, name_token, error_message);
+    if (compound_statement != NULL && !body_has_error) {
+        if (ast_is_empty_compound_statement(compound_statement)) {
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "function '%s' has empty body", identifier->name);
+            parser_report_warning(ctx, WARNING_EMPTY_FUNCTION_BODY, name_token, error_message);
+        } else if (
+            !type_is_same(type, &type_void)
+            && !ast_is_function_returns_zero_at_end(identifier, type)
+            && !ast_statement_always_returns(compound_statement)
+        ) {
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "function '%s' missing return statement", identifier->name);
+            parser_report_warning(ctx, WARNING_MISSING_RETURN, name_token, error_message);
+        }
     }
 
     struct ast_node * function_definition = ast_create_node(ctx->pool, AST_NODE_KIND_FUNCTION_DEFINITION, type);

@@ -154,6 +154,6 @@ int main() {
 {{any}}:19:5: ERROR: undeclared variable 'b7'
 {{any}}:20:5: ERROR: undeclared variable 'b8'
 {{any}}:21:5: ERROR: undeclared variable 'b9'
-too many errors, 2 not shown
+too many errors, 1 not shown
 
 @endtest

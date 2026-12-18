@@ -77,6 +77,43 @@ int foo(int x) {
 
 @endtest
 
+@test("It should not warn about empty body when its only statement failed to parse")
+@given("stdin")
+int main(void) {
+    return 1
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:3:1: ERROR: expected ';' but got '}'
+
+@endtest
+
+@test("It should not warn about missing return when return statement failed to parse")
+@given("stdin")
+int foo(void) {
+    int x;
+    x = 1;
+    return x
+}
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:5:1: ERROR: expected ';' but got '}'
+
+@endtest
+
+@test("It should still warn about empty body of a function after one with an error")
+@given("stdin")
+int foo(void) {
+    return 1
+}
+int bar(void) { }
+@whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
+@expectOutput("stderr")
+{{any}}:3:1: ERROR: expected ';' but got '}'
+{{any}}:4:5: WARNING: function 'bar' has empty body
+
+@endtest
+
 @test("It should warn when void function has empty body")
 @given("stdin")
 void foo(void) { }
