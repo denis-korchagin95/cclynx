@@ -99,18 +99,18 @@ TranslationUnit: '{{any}}'
 
 @endtest
 
-@test("It should parse main function with return (empty expression)")
+@test("It should parse void function with return (empty expression)")
 @given("stdin")
-int main() {
+void f() {
     return;
 }
 @whenRun("./bin/cclynx", args="--emit-ast /dev/stdin")
 @expectOutput("stdout")
 TranslationUnit: '{{any}}'
-└── FunctionDefinition: 'main' <unspecified-parameters>
+└── FunctionDefinition: 'f' <unspecified-parameters>
     ├── ReturnType
     │   ├── category: 'basic'
-    │   └── descriptor: 'int'
+    │   └── descriptor: 'void'
     └── CompoundStatement
         └── JumpStatement
             └── Operation: 'return'
@@ -743,5 +743,45 @@ TranslationUnit: '{{any}}'
                             └── Type
                                 ├── category: 'basic'
                                 └── descriptor: 'int'
+
+@endtest
+
+@test("It should raise an error on returning a value from a void function")
+@given("stdin")
+void f(void) {
+    return 1;
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:5: ERROR: void function 'f' should not return a value
+
+@endtest
+
+@test("It should raise an error on returning a void expression from a void function")
+@given("stdin")
+void g(void) {
+}
+
+void f(void) {
+    return g();
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:5:5: ERROR: void function 'f' should not return a value
+
+@endtest
+
+@test("It should raise an error on return without a value in a non-void function")
+@given("stdin")
+int f(void) {
+    return;
+}
+
+int main(void) {
+    return f();
+}
+@whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
+@expectOutput("stderr")
+{{any}}:2:5: ERROR: non-void function 'f' should return a value
 
 @endtest

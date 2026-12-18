@@ -33,7 +33,7 @@ static struct ast_node * parse_translation_unit(struct parser_context * ctx);
 static struct ast_node * parse_expression(struct parser_context * ctx);
 static struct ast_node * parse_if_statement(struct parser_context * ctx, struct token * keyword_token);
 static struct ast_node * parse_jump_statement(struct parser_context * ctx, struct token * keyword_token);
-static struct ast_node * parse_return_statement(struct parser_context * ctx);
+static struct ast_node * parse_return_statement(struct parser_context * ctx, struct token * keyword_token);
 static struct ast_node * parse_break_statement(struct parser_context * ctx, struct token * keyword_token);
 static struct ast_node * parse_continue_statement(struct parser_context * ctx, struct token * keyword_token);
 static struct ast_node * parse_statement(struct parser_context * ctx);
@@ -546,7 +546,7 @@ struct ast_node * parse_jump_statement(struct parser_context * ctx, struct token
         return parse_continue_statement(ctx, keyword_token);
     }
 
-    return parse_return_statement(ctx);
+    return parse_return_statement(ctx, keyword_token);
 }
 
 struct ast_node * parse_break_statement(struct parser_context * ctx, struct token * keyword_token)
@@ -601,13 +601,16 @@ struct ast_node * parse_continue_statement(struct parser_context * ctx, struct t
     return jump_statement;
 }
 
-struct ast_node * parse_return_statement(struct parser_context * ctx)
+struct ast_node * parse_return_statement(struct parser_context * ctx, struct token * keyword_token)
 {
     assert(ctx != NULL);
+    assert(keyword_token != NULL);
 
     struct token * current_token;
 
     struct ast_node * expression = NULL;
+
+    bool is_void_function = ctx->current_function != NULL && type_is_same(ctx->current_function->type, &type_void);
 
     if (!token_is_punctuator(parser_peek_token(ctx), ';')) {
         struct token * expression_token = parser_peek_token(ctx);
@@ -618,9 +621,13 @@ struct ast_node * parse_return_statement(struct parser_context * ctx)
             return NULL;
         }
 
-        if (
+        if (is_void_function) {
+            snprintf(error_message, ERROR_MESSAGE_SIZE, "void function '%s' should not return a value",
+                ctx->current_function->identifier->name);
+            parser_report_error(ctx, keyword_token, error_message);
+            expression = NULL;
+        } else if (
             ctx->current_function != NULL
-            && !type_is_same(ctx->current_function->type, &type_void)
             && parser_ensure_value(ctx, expression, expression_token)
             && !parser_is_assignable(ctx->current_function->type, expression->type)
         ) {
@@ -628,6 +635,10 @@ struct ast_node * parse_return_statement(struct parser_context * ctx)
                 type_stringify(expression->type), type_stringify(ctx->current_function->type));
             parser_report_error(ctx, expression_token, error_message);
         }
+    } else if (ctx->current_function != NULL && !is_void_function) {
+        snprintf(error_message, ERROR_MESSAGE_SIZE, "non-void function '%s' should return a value",
+            ctx->current_function->identifier->name);
+        parser_report_error(ctx, keyword_token, error_message);
     }
 
     current_token = parser_get_token(ctx);

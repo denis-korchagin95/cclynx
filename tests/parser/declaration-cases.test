@@ -94,7 +94,6 @@ int main() {
 @test("It should raise an error when unsigned is applied to void")
 @given("stdin")
 unsigned void foo() {
-    return;
 }
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stderr")
@@ -156,7 +155,6 @@ int main() {
 @test("It should raise an error when signed is applied to void")
 @given("stdin")
 signed void foo() {
-    return;
 }
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stderr")
@@ -167,7 +165,6 @@ signed void foo() {
 @test("It should raise an error when signed mixed with unsigned")
 @given("stdin")
 unsigned signed foo() {
-    return;
 }
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stderr")
@@ -178,7 +175,6 @@ unsigned signed foo() {
 @test("It should raise an error when unsigned mixed with signed")
 @given("stdin")
 signed unsigned foo() {
-    return;
 }
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stderr")
@@ -748,7 +744,6 @@ char long foo() {
 @test("It should raise an error when 'void' follows 'long'")
 @given("stdin")
 long void foo() {
-    return;
 }
 @whenRun("./bin/cclynx", args="--emit-ast --no-warnings /dev/stdin")
 @expectOutput("stderr")

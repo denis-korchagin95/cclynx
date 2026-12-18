@@ -1,11 +1,11 @@
 @test("It should generate IR code on bare return statement")
 @given("stdin")
-int main() {
+void f() {
     return;
 }
 @whenRun("./bin/cclynx", args="--emit-ir /dev/stdin")
 @expectOutput("stdout")
-OP_FUNC "main"
+OP_FUNC "f"
 OP_RETURN
 OP_FUNC_END
 
